@@ -2272,132 +2272,153 @@
           src.stop(start + 0.04);
         },
 
-        // Original Style A Waltz: F major, 96 BPM, 16 bars x 3 beats = 48 beats (30s loop)
+        // Instrumental Jingle Bells (Style A): F major, slow 92 BPM, 16 bars x 8 eighth-steps = 128 steps
         scheduleStyleAStep(step, t) {
-          const beat = 60 / 96; // 0.625s
-          const bar = Math.floor(step / 3);
-          const beatInBar = step % 3;
+          const eighth = 60 / 92 / 2; // ~0.326s
+          const beat = eighth * 2;
+          const bar = Math.floor(step / 8);
+          const s = step % 8;
 
           const chords = [
-            { bass: 41, tones: [53, 57, 60, 64] }, // Fmaj7
-            { bass: 48, tones: [53, 57, 60, 64] },
-            { bass: 50, tones: [53, 57, 60, 64] }, // Dm9
-            { bass: 45, tones: [53, 57, 60, 64] },
-            { bass: 46, tones: [53, 57, 58, 62] }, // Bbmaj7
-            { bass: 53, tones: [53, 57, 58, 62] },
-            { bass: 48, tones: [55, 58, 60, 64] }, // C7
-            { bass: 43, tones: [55, 58, 60, 64] },
-            { bass: 41, tones: [53, 57, 60, 64] }, // Fmaj7
-            { bass: 48, tones: [53, 57, 60, 64] },
-            { bass: 45, tones: [52, 55, 57, 60] }, // Am7
-            { bass: 52, tones: [52, 55, 57, 60] },
-            { bass: 43, tones: [50, 53, 57, 58] }, // Gm9
-            { bass: 50, tones: [50, 53, 57, 58] },
-            { bass: 48, tones: [52, 55, 58, 62] }, // C9
+            { bass: 41, tones: [53, 57, 60] },     // F
+            { bass: 41, tones: [53, 57, 60] },     // F
+            { bass: 41, tones: [53, 57, 60] },     // F
+            { bass: 41, tones: [53, 57, 60] },     // F
+            { bass: 46, tones: [53, 58, 62] },     // Bb
+            { bass: 41, tones: [53, 57, 60] },     // F
+            { bass: 43, tones: [53, 55, 59, 62] }, // G7
+            { bass: 48, tones: [52, 55, 58, 60] }, // C7
+            { bass: 41, tones: [53, 57, 60] },     // F
+            { bass: 41, tones: [53, 57, 60] },     // F
+            { bass: 41, tones: [53, 57, 60] },     // F
+            { bass: 41, tones: [53, 57, 60] },     // F
+            { bass: 46, tones: [53, 58, 62] },     // Bb
+            { bass: 41, tones: [53, 57, 60] },     // F
+            { bass: 48, tones: [52, 55, 58, 60] }, // C7
             { bass: 41, tones: [53, 57, 60, 65] }  // F
           ];
 
+          const melody = [
+            81, 0, 81, 0, 81, 0, 0, 0,  // Bar 1:  A A A-
+            81, 0, 81, 0, 81, 0, 0, 0,  // Bar 2:  A A A-
+            81, 0, 84, 0, 77, 0, 0, 79, // Bar 3:  A C F. G
+            81, 0, 0,  0, 0,  0, 0, 0,  // Bar 4:  A---
+            82, 0, 82, 0, 82, 0, 0, 82, // Bar 5:  Bb Bb Bb. Bb
+            82, 0, 81, 0, 81, 0, 81,81, // Bar 6:  Bb A A A/A
+            81, 0, 79, 0, 79, 0, 81, 0, // Bar 7:  A G G A
+            79, 0, 0,  0, 84, 0, 0, 0,  // Bar 8:  G- C-
+            81, 0, 81, 0, 81, 0, 0, 0,  // Bar 9:  A A A-
+            81, 0, 81, 0, 81, 0, 0, 0,  // Bar 10: A A A-
+            81, 0, 84, 0, 77, 0, 0, 79, // Bar 11: A C F. G
+            81, 0, 0,  0, 0,  0, 0, 0,  // Bar 12: A---
+            82, 0, 82, 0, 82, 0, 0, 82, // Bar 13: Bb Bb Bb. Bb
+            82, 0, 81, 0, 81, 0, 81,81, // Bar 14: Bb A A A/A
+            84, 0, 84, 0, 82, 0, 79, 0, // Bar 15: C C Bb G
+            77, 0, 0,  0, 0,  0, 0, 0   // Bar 16: F---
+          ];
+
           const ch = chords[bar];
-          // Soft piano bass + gentle waltz arpeggio
-          if (beatInBar === 0) {
-            this.playPiano(midiToFreq(ch.bass), t, beat * 2.9, 0.145);
-            this.playPiano(midiToFreq(ch.tones[0]), t + 0.015, beat * 2.4, 0.068);
-          } else if (beatInBar === 1) {
-            this.playPiano(midiToFreq(ch.tones[1]), t, beat * 1.9, 0.068);
-            this.playPiano(midiToFreq(ch.tones[2]), t + 0.04, beat * 1.85, 0.055);
-          } else {
-            this.playPiano(midiToFreq(ch.tones[3]), t, beat * 1.7, 0.062);
+          // Slow, soft felt piano left-hand accompaniment
+          if (s === 0) {
+            this.playPiano(midiToFreq(ch.bass), t, beat * 3.6, 0.13);
+            this.playPiano(midiToFreq(ch.tones[0]), t + 0.025, beat * 2.5, 0.058);
+          } else if (s === 2) {
+            this.playPiano(midiToFreq(ch.tones[1]), t, beat * 1.9, 0.052);
+          } else if (s === 4) {
+            this.playPiano(midiToFreq(ch.bass + 7), t, beat * 1.9, 0.072);
+            this.playPiano(midiToFreq(ch.tones[2]), t + 0.02, beat * 1.8, 0.055);
+          } else if (s === 6 && ch.tones.length > 3) {
+            this.playPiano(midiToFreq(ch.tones[3]), t, beat * 1.4, 0.048);
+          } else if (s === 6) {
+            this.playPiano(midiToFreq(ch.tones[1]), t, beat * 1.4, 0.045);
           }
 
-          // Original gentle bell melody (step index 0..47)
-          const bellMap = {
-            0: [81, 2.2, 0.12], 2: [84, 1.5, 0.11],
-            3: [79, 2.2, 0.115], 5: [81, 1.4, 0.1],
-            6: [77, 2.2, 0.115], 8: [81, 1.4, 0.1],
-            9: [76, 2.2, 0.11], 11: [72, 1.5, 0.095],
-            12: [74, 2.2, 0.11], 14: [77, 1.4, 0.105],
-            15: [81, 2.2, 0.115], 17: [79, 1.5, 0.1],
-            18: [79, 1.8, 0.115], 20: [79, 1.4, 0.1],
-            21: [76, 2.3, 0.11], 23: [72, 1.5, 0.09],
-            24: [84, 2.2, 0.12], 26: [86, 1.5, 0.11],
-            27: [84, 1.8, 0.115], 29: [79, 1.4, 0.1],
-            30: [81, 2.2, 0.115], 32: [84, 1.4, 0.105],
-            33: [79, 2.2, 0.11], 35: [76, 1.4, 0.095],
-            36: [77, 1.8, 0.11], 38: [81, 1.4, 0.105],
-            39: [82, 2.2, 0.115], 41: [81, 1.4, 0.1],
-            42: [79, 1.8, 0.11], 44: [72, 1.5, 0.095],
-            45: [77, 3.1, 0.125]
-          };
-
-          const note = bellMap[step];
-          if (note) {
-            this.playBell(midiToFreq(note[0]), t, beat * note[1], note[2]);
-            // Delicate octave sparkle accent at phrase starts
-            if (step % 12 === 0) {
-              this.playBell(midiToFreq(note[0] + 12), t + 0.02, beat * 2.1, 0.032);
+          // Gentle bell melody paired with soft piano doubling
+          const m = melody[step];
+          if (m > 0) {
+            let hold = 1;
+            while (step + hold < 128 && melody[step + hold] === 0 && hold < 8) hold++;
+            const dur = eighth * hold * 1.18;
+            this.playPiano(midiToFreq(m - 12), t, dur * 1.1, 0.075);
+            this.playBell(midiToFreq(m), t, dur * 1.25, 0.095);
+            // Soft high bell glint on key phrase downbeats
+            if (bar % 4 === 0 && s === 0) {
+              this.playBell(midiToFreq(m + 12), t + 0.015, beat * 2.4, 0.026);
             }
           }
 
-          // Subtle pickup passing bell notes for flowing lyricism
-          if (step === 19) this.playBell(midiToFreq(81), t + beat * 0.5, beat * 0.8, 0.075);
-          if (step === 28) this.playBell(midiToFreq(81), t + beat * 0.5, beat * 0.8, 0.075);
-          if (step === 37) this.playBell(midiToFreq(79), t + beat * 0.5, beat * 0.8, 0.072);
-          if (step === 43) this.playBell(midiToFreq(76), t + beat * 0.5, beat * 0.8, 0.075);
-
-          return beat;
+          return eighth;
         },
 
-        // Original Style B Chiptune: A minor / C major, 128 BPM, 8 bars x 8 eighth-steps = 64 steps (15s loop)
+        // Instrumental Jingle Bells (Style B): C major, bright 136 BPM, 16 bars x 8 eighth-steps = 128 steps
         scheduleStyleBStep(step, t) {
-          const eighth = 60 / 128 / 2; // 0.234375s
+          const eighth = 60 / 136 / 2; // ~0.2206s
           const bar = Math.floor(step / 8);
           const s = step % 8;
 
           const prog = [
-            { bass: 45, arp: [69, 72, 76, 81] }, // Am
+            { bass: 48, arp: [60, 64, 67, 72] }, // C
+            { bass: 48, arp: [60, 64, 67, 72] }, // C
+            { bass: 48, arp: [60, 64, 67, 72] }, // C
+            { bass: 48, arp: [60, 64, 67, 72] }, // C
             { bass: 41, arp: [65, 69, 72, 77] }, // F
             { bass: 48, arp: [60, 64, 67, 72] }, // C
-            { bass: 43, arp: [67, 71, 74, 79] }, // G
-            { bass: 45, arp: [69, 72, 76, 81] }, // Am
-            { bass: 50, arp: [62, 65, 69, 74] }, // Dm
+            { bass: 50, arp: [62, 66, 69, 72] }, // D7
+            { bass: 43, arp: [67, 71, 74, 77] }, // G7
+            { bass: 48, arp: [60, 64, 67, 72] }, // C
+            { bass: 48, arp: [60, 64, 67, 72] }, // C
+            { bass: 48, arp: [60, 64, 67, 72] }, // C
+            { bass: 48, arp: [60, 64, 67, 72] }, // C
             { bass: 41, arp: [65, 69, 72, 77] }, // F
-            { bass: 40, arp: [64, 67, 71, 76] }  // Em
+            { bass: 48, arp: [60, 64, 67, 72] }, // C
+            { bass: 43, arp: [67, 71, 74, 77] }, // G7
+            { bass: 48, arp: [60, 64, 67, 72] }  // C
           ];
 
           const melody = [
-            76, 0, 79, 81, 0, 79, 76, 0,
-            81, 0, 84, 81, 0, 79, 77, 0,
-            79, 0, 76, 79, 0, 84, 83, 79,
-            74, 0, 79, 83, 0, 81, 79, 0,
-            81, 0, 83, 84, 0, 83, 81, 76,
-            77, 0, 81, 86, 0, 84, 81, 0,
-            84, 0, 81, 77, 79, 81, 79, 77,
-            76, 0, 79, 83, 0, 79, 76, 0
+            76, 0, 76, 0, 76, 0, 0, 0,  // Bar 1:  E E E-
+            76, 0, 76, 0, 76, 0, 0, 0,  // Bar 2:  E E E-
+            76, 0, 79, 0, 72, 0, 0, 74, // Bar 3:  E G C. D
+            76, 0, 0,  0, 0,  0, 0, 0,  // Bar 4:  E---
+            77, 0, 77, 0, 77, 0, 0, 77, // Bar 5:  F F F. F
+            77, 0, 76, 0, 76, 0, 76,76, // Bar 6:  F E E E/E
+            76, 0, 74, 0, 74, 0, 76, 0, // Bar 7:  E D D E
+            74, 0, 0,  0, 79, 0, 0, 0,  // Bar 8:  D- G-
+            76, 0, 76, 0, 76, 0, 0, 0,  // Bar 9:  E E E-
+            76, 0, 76, 0, 76, 0, 0, 0,  // Bar 10: E E E-
+            76, 0, 79, 0, 72, 0, 0, 74, // Bar 11: E G C. D
+            76, 0, 0,  0, 0,  0, 0, 0,  // Bar 12: E---
+            77, 0, 77, 0, 77, 0, 0, 77, // Bar 13: F F F. F
+            77, 0, 76, 0, 76, 0, 76,76, // Bar 14: F E E E/E
+            79, 0, 79, 0, 77, 0, 74, 0, // Bar 15: G G F D
+            72, 0, 0,  0, 0,  0, 0, 0   // Bar 16: C---
           ];
 
           const ch = prog[bar];
           const m = melody[step];
 
-          // Lead chip note
+          // Bright electronic / chiptune lead note with crisp articulation
           if (m > 0) {
-            const sustain = step + 1 < 64 && melody[step + 1] === 0 ? 1.75 : 0.88;
-            this.playChipLead(midiToFreq(m), t, eighth * sustain, 0.088);
+            let hold = 1;
+            while (step + hold < 128 && melody[step + hold] === 0 && hold < 8) hold++;
+            const dur = hold > 1 ? eighth * hold * 0.9 : eighth * 0.85;
+            this.playChipLead(midiToFreq(m), t, dur, 0.08);
           }
 
-          // Twinkling broken chord arpeggio on every eighth step
+          // Sparkling broken-chord chip arpeggio
           const arpNote = ch.arp[s % 4];
-          this.playChipArp(midiToFreq(arpNote), t, eighth * 0.72, 0.052);
+          this.playChipArp(midiToFreq(arpNote), t, eighth * 0.72, 0.044);
 
-          // Bouncy octave bassline
+          // Light bouncy octave bassline
           if (s === 0 || s === 4) {
-            this.playChipBass(midiToFreq(ch.bass), t, eighth * 1.65, 0.14);
+            this.playChipBass(midiToFreq(ch.bass), t, eighth * 1.6, 0.13);
           } else if (s === 2 || s === 6) {
-            this.playChipBass(midiToFreq(ch.bass + 12), t, eighth * 0.85, 0.085);
+            this.playChipBass(midiToFreq(ch.bass + 12), t, eighth * 0.82, 0.075);
           }
 
-          // Light off-beat sparkle tick
+          // Whisper light off-beat sparkle tick
           if (s % 2 === 1) {
-            this.playHat(t, 0.028);
+            this.playHat(t, 0.022);
           }
 
           return eighth;
@@ -2406,7 +2427,7 @@
         scheduler() {
           if (!this.isPlaying || !this.ac) return;
           const lookAhead = 0.14;
-          const totalSteps = styleKey === "b" ? 64 : 48;
+          const totalSteps = 128;
 
           while (this.nextTime < this.ac.currentTime + lookAhead) {
             const stepDur = styleKey === "b"
@@ -2433,8 +2454,9 @@
             ac.resume().catch(() => {});
           }
           this.isPlaying = true;
+          const targetVol = styleKey === "b" ? 0.3 : 0.4;
           this.master.gain.cancelScheduledValues(ac.currentTime);
-          this.master.gain.setTargetAtTime(0.42, ac.currentTime, 0.08);
+          this.master.gain.setTargetAtTime(targetVol, ac.currentTime, 0.08);
           this.nextTime = ac.currentTime + 0.06;
           if (this.timerId) {
             clearTimeout(this.timerId);
