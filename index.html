@@ -2021,23 +2021,6 @@
 
       const midiToFreq = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
-      function createRoomImpulse(ac, seconds, decay) {
-        const len = Math.floor(ac.sampleRate * seconds);
-        const buf = ac.createBuffer(2, len, ac.sampleRate);
-        for (let ch = 0; ch < 2; ch++) {
-          const data = buf.getChannelData(ch);
-          let lp = 0;
-          for (let i = 0; i < len; i++) {
-            const env = Math.pow(1 - i / len, decay);
-            const n = Math.random() * 2 - 1;
-            // Gentle lowpass smoothing so reverb tail sounds soft and cozy
-            lp = lp * 0.65 + n * 0.35;
-            data[i] = lp * env;
-          }
-        }
-        return buf;
-      }
-
       function createNoiseBuffer(ac, seconds) {
         const len = Math.floor(ac.sampleRate * seconds);
         const buf = ac.createBuffer(1, len, ac.sampleRate);
@@ -2049,7 +2032,7 @@
       const musicEngine = {
         ac: null,
         master: null,
-        reverbSend: null,
+        echoSend: null,
         delaySend: null,
         noiseBuf: null,
         timerId: null,
@@ -2064,12 +2047,13 @@
           const ac = new AudioCtx();
           this.ac = ac;
 
+          // Gentle peak limiter only — avoids pumping or distortion
           const comp = ac.createDynamicsCompressor();
-          comp.threshold.value = -16;
-          comp.knee.value = 18;
-          comp.ratio.value = 3.5;
-          comp.attack.value = 0.01;
-          comp.release.value = 0.2;
+          comp.threshold.value = -8;
+          comp.knee.value = 14;
+          comp.ratio.value = 4;
+          comp.attack.value = 0.008;
+          comp.release.value = 0.16;
           comp.connect(ac.destination);
 
           const master = ac.createGain();
@@ -2078,24 +2062,34 @@
           this.master = master;
 
           if (styleKey === "a") {
-            const convolver = ac.createConvolver();
-            convolver.buffer = createRoomImpulse(ac, 1.9, 2.6);
-            const wet = ac.createGain();
-            wet.gain.value = 0.24;
-            convolver.connect(wet);
-            wet.connect(master);
-            this.reverbSend = convolver;
-          } else {
-            // Crisp gentle ping-like echo for the electronic melody
+            // Lightweight silky soft echo (zero CPU stutter on mobile, crystal-clear notes)
             const delay = ac.createDelay(0.6);
-            delay.delayTime.value = 0.35156; // dotted eighth at 128 BPM
+            delay.delayTime.value = 0.31;
             const fb = ac.createGain();
-            fb.gain.value = 0.24;
+            fb.gain.value = 0.18;
+            const lp = ac.createBiquadFilter();
+            lp.type = "lowpass";
+            lp.frequency.value = 1950;
+            const wet = ac.createGain();
+            wet.gain.value = 0.16;
+
+            delay.connect(lp);
+            lp.connect(fb);
+            fb.connect(delay);
+            lp.connect(wet);
+            wet.connect(master);
+            this.echoSend = delay;
+          } else {
+            // Crisp gentle echo for the electronic melody
+            const delay = ac.createDelay(0.6);
+            delay.delayTime.value = 0.33088; // dotted eighth at 136 BPM
+            const fb = ac.createGain();
+            fb.gain.value = 0.22;
             const dlp = ac.createBiquadFilter();
             dlp.type = "lowpass";
             dlp.frequency.value = 2300;
             const wet = ac.createGain();
-            wet.gain.value = 0.2;
+            wet.gain.value = 0.18;
 
             delay.connect(dlp);
             dlp.connect(fb);
@@ -2108,152 +2102,174 @@
           return true;
         },
 
-        // Style A voice 1: Soft felt piano note
+        // Style A voice 1: Clear, smooth felt piano (low CPU, zero buzz on phone speakers)
         playPiano(freq, start, dur, vel) {
           const ac = this.ac;
-          const out = ac.createGain();
+          const t = Math.max(start, ac.currentTime + 0.008);
           const filter = ac.createBiquadFilter();
           filter.type = "lowpass";
-          filter.frequency.setValueAtTime(1450, start);
-          filter.frequency.exponentialRampToValueAtTime(520, start + dur);
+          filter.Q.value = 0.5;
+          filter.frequency.setValueAtTime(2400, t);
+          filter.frequency.exponentialRampToValueAtTime(980, t + dur);
 
-          const o1 = ac.createOscillator();
-          o1.type = "sine";
-          o1.frequency.setValueAtTime(freq, start);
+          const out = ac.createGain();
+          out.gain.setValueAtTime(0.0001, t);
+          out.gain.linearRampToValueAtTime(vel, t + 0.014);
+          out.gain.exponentialRampToValueAtTime(vel * 0.48, t + Math.min(0.28, dur * 0.45));
+          out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
 
-          const o2 = ac.createOscillator();
-          o2.type = "triangle";
-          o2.frequency.setValueAtTime(freq, start);
-          o2.detune.setValueAtTime(2.5, start);
+          const osc = ac.createOscillator();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, t);
 
-          const g1 = ac.createGain();
-          g1.gain.value = 0.72;
-          const g2 = ac.createGain();
-          g2.gain.value = 0.24;
+          const body = ac.createOscillator();
+          body.type = "sine";
+          body.frequency.setValueAtTime(freq, t);
 
-          o1.connect(g1); g1.connect(filter);
-          o2.connect(g2); g2.connect(filter);
+          const bg = ac.createGain();
+          bg.gain.value = 0.6;
+          const tg = ac.createGain();
+          tg.gain.value = 0.4;
+
+          osc.connect(tg); tg.connect(filter);
+          body.connect(bg); bg.connect(filter);
           filter.connect(out);
 
-          out.gain.setValueAtTime(0.0001, start);
-          out.gain.linearRampToValueAtTime(vel, start + 0.02);
-          out.gain.exponentialRampToValueAtTime(vel * 0.42, start + 0.35);
-          out.gain.exponentialRampToValueAtTime(0.0001, start + dur);
-
           out.connect(this.master);
-          if (this.reverbSend) out.connect(this.reverbSend);
+          if (this.echoSend) out.connect(this.echoSend);
 
-          o1.start(start); o2.start(start);
-          const stopAt = start + dur + 0.04;
-          o1.stop(stopAt); o2.stop(stopAt);
+          const stopAt = t + dur + 0.04;
+          osc.start(t);
+          body.start(t);
+          osc.stop(stopAt);
+          body.stop(stopAt);
+          osc.onended = () => {
+            try { out.disconnect(); filter.disconnect(); tg.disconnect(); bg.disconnect(); } catch (_) {}
+          };
         },
 
-        // Style A voice 2: Gentle celesta / music-box bell
+        // Style A voice 2: Pure, crystal-clear gentle music-box bell
         playBell(freq, start, dur, vel) {
           const ac = this.ac;
+          const t = Math.max(start, ac.currentTime + 0.008);
           const out = ac.createGain();
+          out.gain.setValueAtTime(0.0001, t);
+          out.gain.linearRampToValueAtTime(vel, t + 0.008);
+          out.gain.exponentialRampToValueAtTime(vel * 0.42, t + Math.min(0.22, dur * 0.35));
+          out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
 
-          const partials = [
-            { mult: 1.0, amp: 0.72 },
-            { mult: 2.0, amp: 0.2 },
-            { mult: 3.005, amp: 0.075 }
-          ];
+          const f1 = ac.createOscillator();
+          f1.type = "sine";
+          f1.frequency.setValueAtTime(freq, t);
 
-          out.gain.setValueAtTime(0.0001, start);
-          out.gain.linearRampToValueAtTime(vel, start + 0.006);
-          out.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+          const f2 = ac.createOscillator();
+          f2.type = "sine";
+          f2.frequency.setValueAtTime(freq * 2, t);
+
+          const g2 = ac.createGain();
+          g2.gain.setValueAtTime(0.18, t);
+          g2.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.45);
+
+          f1.connect(out);
+          f2.connect(g2);
+          g2.connect(out);
 
           out.connect(this.master);
-          if (this.reverbSend) out.connect(this.reverbSend);
+          if (this.echoSend) out.connect(this.echoSend);
 
-          const stopAt = start + dur + 0.05;
-          for (let i = 0; i < partials.length; i++) {
-            const p = partials[i];
-            const osc = ac.createOscillator();
-            osc.type = "sine";
-            osc.frequency.setValueAtTime(freq * p.mult, start);
-            const pg = ac.createGain();
-            pg.gain.setValueAtTime(p.amp, start);
-            if (i > 0) {
-              pg.gain.exponentialRampToValueAtTime(0.0001, start + dur * (i === 1 ? 0.65 : 0.35));
-            }
-            osc.connect(pg);
-            pg.connect(out);
-            osc.start(start);
-            osc.stop(stopAt);
-          }
+          const stopAt = t + dur + 0.04;
+          f1.start(t);
+          f2.start(t);
+          f1.stop(stopAt);
+          f2.stop(stopAt);
+          f1.onended = () => {
+            try { out.disconnect(); g2.disconnect(); } catch (_) {}
+          };
         },
 
         // Style B voice 1: Sweetened retro chiptune lead
         playChipLead(freq, start, dur, vel) {
           const ac = this.ac;
+          const t = Math.max(start, ac.currentTime + 0.008);
           const osc = ac.createOscillator();
           osc.type = "square";
-          osc.frequency.setValueAtTime(freq, start);
+          osc.frequency.setValueAtTime(freq, t);
 
           const filter = ac.createBiquadFilter();
           filter.type = "lowpass";
-          filter.frequency.setValueAtTime(2800, start);
-          filter.frequency.exponentialRampToValueAtTime(1600, start + dur);
+          filter.frequency.setValueAtTime(2800, t);
+          filter.frequency.exponentialRampToValueAtTime(1600, t + dur);
           filter.Q.value = 1.1;
 
           const out = ac.createGain();
-          out.gain.setValueAtTime(0.0001, start);
-          out.gain.linearRampToValueAtTime(vel, start + 0.007);
-          out.gain.exponentialRampToValueAtTime(vel * 0.55, start + dur * 0.35);
-          out.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+          out.gain.setValueAtTime(0.0001, t);
+          out.gain.linearRampToValueAtTime(vel, t + 0.007);
+          out.gain.exponentialRampToValueAtTime(vel * 0.55, t + dur * 0.35);
+          out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
 
           osc.connect(filter);
           filter.connect(out);
           out.connect(this.master);
           if (this.delaySend) out.connect(this.delaySend);
 
-          osc.start(start);
-          osc.stop(start + dur + 0.03);
+          osc.start(t);
+          osc.stop(t + dur + 0.03);
+          osc.onended = () => {
+            try { out.disconnect(); filter.disconnect(); } catch (_) {}
+          };
         },
 
         // Style B voice 2: Sparkling chip arpeggio
         playChipArp(freq, start, dur, vel) {
           const ac = this.ac;
+          const t = Math.max(start, ac.currentTime + 0.008);
           const osc = ac.createOscillator();
           osc.type = "triangle";
-          osc.frequency.setValueAtTime(freq, start);
+          osc.frequency.setValueAtTime(freq, t);
 
           const out = ac.createGain();
-          out.gain.setValueAtTime(0.0001, start);
-          out.gain.linearRampToValueAtTime(vel, start + 0.005);
-          out.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+          out.gain.setValueAtTime(0.0001, t);
+          out.gain.linearRampToValueAtTime(vel, t + 0.005);
+          out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
 
           osc.connect(out);
           out.connect(this.master);
           if (this.delaySend) out.connect(this.delaySend);
 
-          osc.start(start);
-          osc.stop(start + dur + 0.02);
+          osc.start(t);
+          osc.stop(t + dur + 0.02);
+          osc.onended = () => {
+            try { out.disconnect(); } catch (_) {}
+          };
         },
 
-        // Style B voice 3: Soft round sub-bass pulse
+        // Style B voice 3: Soft round bass pulse
         playChipBass(freq, start, dur, vel) {
           const ac = this.ac;
+          const t = Math.max(start, ac.currentTime + 0.008);
           const osc = ac.createOscillator();
           osc.type = "triangle";
-          osc.frequency.setValueAtTime(freq, start);
+          osc.frequency.setValueAtTime(freq, t);
 
           const out = ac.createGain();
-          out.gain.setValueAtTime(0.0001, start);
-          out.gain.linearRampToValueAtTime(vel, start + 0.01);
-          out.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+          out.gain.setValueAtTime(0.0001, t);
+          out.gain.linearRampToValueAtTime(vel, t + 0.01);
+          out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
 
           osc.connect(out);
           out.connect(this.master);
-          osc.start(start);
-          osc.stop(start + dur + 0.02);
+          osc.start(t);
+          osc.stop(t + dur + 0.02);
+          osc.onended = () => {
+            try { out.disconnect(); } catch (_) {}
+          };
         },
 
         // Style B voice 4: Whisper light sparkle hat
         playHat(start, vel) {
           if (!this.noiseBuf) return;
           const ac = this.ac;
+          const t = Math.max(start, ac.currentTime + 0.008);
           const src = ac.createBufferSource();
           src.buffer = this.noiseBuf;
 
@@ -2262,17 +2278,21 @@
           hp.frequency.value = 6800;
 
           const out = ac.createGain();
-          out.gain.setValueAtTime(vel, start);
-          out.gain.exponentialRampToValueAtTime(0.0001, start + 0.032);
+          out.gain.setValueAtTime(vel, t);
+          out.gain.exponentialRampToValueAtTime(0.0001, t + 0.032);
 
           src.connect(hp);
           hp.connect(out);
           out.connect(this.master);
-          src.start(start);
-          src.stop(start + 0.04);
+          src.start(t);
+          src.stop(t + 0.04);
+          src.onended = () => {
+            try { out.disconnect(); hp.disconnect(); } catch (_) {}
+          };
         },
 
         // Instrumental Jingle Bells (Style A): F major, slow 92 BPM, 16 bars x 8 eighth-steps = 128 steps
+        // Bass voiced in F3-C4 so small phone speakers reproduce it cleanly without buzzing
         scheduleStyleAStep(step, t) {
           const eighth = 60 / 92 / 2; // ~0.326s
           const beat = eighth * 2;
@@ -2280,22 +2300,22 @@
           const s = step % 8;
 
           const chords = [
-            { bass: 41, tones: [53, 57, 60] },     // F
-            { bass: 41, tones: [53, 57, 60] },     // F
-            { bass: 41, tones: [53, 57, 60] },     // F
-            { bass: 41, tones: [53, 57, 60] },     // F
-            { bass: 46, tones: [53, 58, 62] },     // Bb
-            { bass: 41, tones: [53, 57, 60] },     // F
-            { bass: 43, tones: [53, 55, 59, 62] }, // G7
-            { bass: 48, tones: [52, 55, 58, 60] }, // C7
-            { bass: 41, tones: [53, 57, 60] },     // F
-            { bass: 41, tones: [53, 57, 60] },     // F
-            { bass: 41, tones: [53, 57, 60] },     // F
-            { bass: 41, tones: [53, 57, 60] },     // F
-            { bass: 46, tones: [53, 58, 62] },     // Bb
-            { bass: 41, tones: [53, 57, 60] },     // F
-            { bass: 48, tones: [52, 55, 58, 60] }, // C7
-            { bass: 41, tones: [53, 57, 60, 65] }  // F
+            { bass: 53, tones: [57, 60] },     // F
+            { bass: 53, tones: [57, 60] },     // F
+            { bass: 53, tones: [57, 60] },     // F
+            { bass: 53, tones: [57, 60] },     // F
+            { bass: 58, tones: [62, 65] },     // Bb
+            { bass: 53, tones: [57, 60] },     // F
+            { bass: 55, tones: [59, 62] },     // G7
+            { bass: 60, tones: [64, 67] },     // C7
+            { bass: 53, tones: [57, 60] },     // F
+            { bass: 53, tones: [57, 60] },     // F
+            { bass: 53, tones: [57, 60] },     // F
+            { bass: 53, tones: [57, 60] },     // F
+            { bass: 58, tones: [62, 65] },     // Bb
+            { bass: 53, tones: [57, 60] },     // F
+            { bass: 60, tones: [64, 67] },     // C7
+            { bass: 53, tones: [57, 60] }      // F
           ];
 
           const melody = [
@@ -2318,33 +2338,25 @@
           ];
 
           const ch = chords[bar];
-          // Slow, soft felt piano left-hand accompaniment
+          // Clean, uncrowded slow piano left hand (only 1 voice per step -> zero distortion!)
           if (s === 0) {
-            this.playPiano(midiToFreq(ch.bass), t, beat * 3.6, 0.13);
-            this.playPiano(midiToFreq(ch.tones[0]), t + 0.025, beat * 2.5, 0.058);
+            this.playPiano(midiToFreq(ch.bass), t, beat * 1.85, 0.16);
           } else if (s === 2) {
-            this.playPiano(midiToFreq(ch.tones[1]), t, beat * 1.9, 0.052);
+            this.playPiano(midiToFreq(ch.tones[0]), t, beat * 1.25, 0.1);
           } else if (s === 4) {
-            this.playPiano(midiToFreq(ch.bass + 7), t, beat * 1.9, 0.072);
-            this.playPiano(midiToFreq(ch.tones[2]), t + 0.02, beat * 1.8, 0.055);
-          } else if (s === 6 && ch.tones.length > 3) {
-            this.playPiano(midiToFreq(ch.tones[3]), t, beat * 1.4, 0.048);
+            this.playPiano(midiToFreq(ch.tones[1]), t, beat * 1.55, 0.115);
           } else if (s === 6) {
-            this.playPiano(midiToFreq(ch.tones[1]), t, beat * 1.4, 0.045);
+            this.playPiano(midiToFreq(ch.tones[0]), t, beat * 1.05, 0.085);
           }
 
-          // Gentle bell melody paired with soft piano doubling
+          // Clear, unmistakable Jingle Bells melody: gentle bell on top + soft piano octave below
           const m = melody[step];
           if (m > 0) {
             let hold = 1;
             while (step + hold < 128 && melody[step + hold] === 0 && hold < 8) hold++;
-            const dur = eighth * hold * 1.18;
-            this.playPiano(midiToFreq(m - 12), t, dur * 1.1, 0.075);
-            this.playBell(midiToFreq(m), t, dur * 1.25, 0.095);
-            // Soft high bell glint on key phrase downbeats
-            if (bar % 4 === 0 && s === 0) {
-              this.playBell(midiToFreq(m + 12), t + 0.015, beat * 2.4, 0.026);
-            }
+            const dur = Math.max(eighth * 1.05, eighth * hold * 0.96);
+            this.playPiano(midiToFreq(m - 12), t, dur * 1.08, 0.17);
+            this.playBell(midiToFreq(m), t, dur * 1.18, 0.25);
           }
 
           return eighth;
@@ -2397,26 +2409,22 @@
           const ch = prog[bar];
           const m = melody[step];
 
-          // Bright electronic / chiptune lead note with crisp articulation
           if (m > 0) {
             let hold = 1;
             while (step + hold < 128 && melody[step + hold] === 0 && hold < 8) hold++;
             const dur = hold > 1 ? eighth * hold * 0.9 : eighth * 0.85;
-            this.playChipLead(midiToFreq(m), t, dur, 0.08);
+            this.playChipLead(midiToFreq(m), t, dur, 0.085);
           }
 
-          // Sparkling broken-chord chip arpeggio
           const arpNote = ch.arp[s % 4];
           this.playChipArp(midiToFreq(arpNote), t, eighth * 0.72, 0.044);
 
-          // Light bouncy octave bassline
           if (s === 0 || s === 4) {
             this.playChipBass(midiToFreq(ch.bass), t, eighth * 1.6, 0.13);
           } else if (s === 2 || s === 6) {
             this.playChipBass(midiToFreq(ch.bass + 12), t, eighth * 0.82, 0.075);
           }
 
-          // Whisper light off-beat sparkle tick
           if (s % 2 === 1) {
             this.playHat(t, 0.022);
           }
@@ -2426,10 +2434,15 @@
 
         scheduler() {
           if (!this.isPlaying || !this.ac) return;
-          const lookAhead = 0.14;
+          const now = this.ac.currentTime;
+          // If mobile CPU stalled briefly, snap cleanly ahead instead of firing stacked past notes
+          if (this.nextTime < now + 0.01) {
+            this.nextTime = now + 0.05;
+          }
+          const lookAhead = 0.24;
           const totalSteps = 128;
 
-          while (this.nextTime < this.ac.currentTime + lookAhead) {
+          while (this.nextTime < now + lookAhead) {
             const stepDur = styleKey === "b"
               ? this.scheduleStyleBStep(this.stepIndex, this.nextTime)
               : this.scheduleStyleAStep(this.stepIndex, this.nextTime);
@@ -2437,7 +2450,7 @@
             this.stepIndex = (this.stepIndex + 1) % totalSteps;
           }
 
-          this.timerId = window.setTimeout(() => this.scheduler(), 30);
+          this.timerId = window.setTimeout(() => this.scheduler(), 40);
         },
 
         updateUI() {
@@ -2454,9 +2467,9 @@
             ac.resume().catch(() => {});
           }
           this.isPlaying = true;
-          const targetVol = styleKey === "b" ? 0.3 : 0.4;
+          const targetVol = styleKey === "b" ? 0.34 : 0.78;
           this.master.gain.cancelScheduledValues(ac.currentTime);
-          this.master.gain.setTargetAtTime(targetVol, ac.currentTime, 0.08);
+          this.master.gain.setTargetAtTime(targetVol, ac.currentTime, 0.06);
           this.nextTime = ac.currentTime + 0.06;
           if (this.timerId) {
             clearTimeout(this.timerId);
