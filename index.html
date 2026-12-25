@@ -365,6 +365,131 @@
       from { transform: scaleY(0.35); opacity: 0.65; }
       to   { transform: scaleY(1); opacity: 1; }
     }
+
+    /* Final wish message inside the greeting card */
+    .wish-msg {
+      margin-top: 10px;
+      font-size: 0.8rem;
+      line-height: 1.4;
+      letter-spacing: 0.015em;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+
+    .wish-msg.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    body.style-a .wish-msg {
+      font-style: italic;
+      color: #ffe8a8;
+      text-shadow: 0 0 12px rgba(255, 200, 96, 0.45);
+    }
+
+    body.style-b .wish-msg {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.72rem;
+      color: #a5f3fc;
+      text-shadow: 0 0 12px rgba(34, 211, 238, 0.48);
+    }
+
+    /* Hold-to-make-a-wish pill positioned cleanly above the bottom controls */
+    .wish-btn {
+      position: fixed;
+      left: 50%;
+      bottom: max(68px, calc(env(safe-area-inset-bottom) + 68px));
+      transform: translateX(-50%) scale(0.94);
+      height: 38px;
+      padding: 0 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 224, 150, 0.42);
+      background: rgba(16, 12, 10, 0.58);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: rgba(255, 244, 210, 0.96);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.025em;
+      cursor: pointer;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+      touch-action: none;
+      white-space: nowrap;
+      z-index: 10;
+      transition: opacity 0.6s ease, transform 0.28s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .wish-btn.visible {
+      opacity: 0.92;
+      pointer-events: auto;
+      transform: translateX(-50%) scale(1);
+    }
+
+    .wish-btn.holding {
+      opacity: 1;
+      transform: translateX(-50%) scale(1.04);
+    }
+
+    body.style-a .wish-btn.holding {
+      border-color: rgba(255, 222, 128, 0.9);
+      box-shadow: 0 0 18px rgba(255, 198, 86, 0.38);
+    }
+
+    body.style-b .wish-btn {
+      border-color: rgba(103, 232, 249, 0.45);
+      background: rgba(6, 18, 22, 0.6);
+      color: rgba(224, 248, 255, 0.96);
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.72rem;
+    }
+
+    body.style-b .wish-btn.holding {
+      border-color: rgba(56, 220, 255, 0.92);
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.4);
+    }
+
+    .wish-btn:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 2px rgba(255, 234, 170, 0.55);
+    }
+
+    body.style-b .wish-btn:focus-visible {
+      box-shadow: 0 0 0 2px rgba(103, 232, 249, 0.6);
+    }
+
+    .wish-fill {
+      position: absolute;
+      inset: 0;
+      transform-origin: left center;
+      transform: scaleX(0);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body.style-a .wish-fill {
+      background: linear-gradient(90deg, rgba(220, 38, 72, 0.46), rgba(255, 206, 86, 0.56));
+    }
+
+    body.style-b .wish-fill {
+      background: linear-gradient(90deg, rgba(14, 165, 233, 0.48), rgba(45, 212, 191, 0.56));
+    }
+
+    .wish-btn-content {
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      pointer-events: none;
+    }
   </style>
 </head>
 <body class="style-a">
@@ -379,7 +504,18 @@
       <p id="subText" class="greeting-sub"></p>
       <p id="arabicText" class="greeting-ar" dir="rtl" lang="ar" hidden></p>
       <p id="sigText" class="greeting-sig"></p>
+      <p id="wishMsg" class="wish-msg" hidden></p>
     </section>
+
+    <button id="wishBtn" class="wish-btn" type="button" aria-label="Hold to make a wish">
+      <span id="wishFill" class="wish-fill" aria-hidden="true"></span>
+      <span class="wish-btn-content">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z" />
+        </svg>
+        <span id="wishLabel">Hold to make a wish</span>
+      </span>
+    </button>
 
     <button id="musicBtn" class="music-btn" type="button" aria-pressed="false" aria-label="Tap for music">
       <span class="music-icon" aria-hidden="true">
@@ -426,6 +562,7 @@
         subtitle: "I made this little tree for you",
         arabic: "عيد ميلاد مجيد",
         signature: "— Salma",
+        wishMessage: "Your wish is in the stars — may your Christmas be bright and peaceful.",
         treeColors: [
           "#0c7e45", // cozy pine
           "#19b862", // bright emerald
@@ -475,6 +612,7 @@
         subtitle: "I coded this little tree for you",
         arabic: "",
         signature: "— Salma",
+        wishMessage: "Wish compiled and sent — wishing you a bright year ahead.",
         treeColors: [
           "#0aa65b", // terminal green
           "#14e070", // crisp neon emerald
@@ -1155,18 +1293,18 @@
         centerX = viewW / 2;
         const stageTop = (viewH - stageH) / 2;
 
-        // Vertical proportions tailored for mobile 9:16 with bespoke card footer
-        treeHeight = stageH * 0.495;
-        treeMaxRadius = stageW * 0.355;
-        trunkHeight = stageH * 0.068;
-        trunkRadius = stageW * 0.042;
-        baseY = stageTop + stageH * 0.65;
+        // Vertical proportions tailored for mobile 9:16 with greeting card + wish button
+        treeHeight = stageH * 0.452;
+        treeMaxRadius = stageW * 0.34;
+        trunkHeight = stageH * 0.062;
+        trunkRadius = stageW * 0.04;
+        baseY = stageTop + stageH * 0.595;
         perspectiveScale = stageW / 400;
 
-        // Keep DOM greeting anchored precisely below the trunk glow pool
+        // Keep DOM greeting + final wish message anchored cleanly above the wish pill & controls
         const greetingTop = Math.min(
-          baseY + trunkHeight + stageH * 0.036,
-          viewH - (style.arabic ? 168 : 136)
+          baseY + trunkHeight + stageH * 0.026,
+          viewH - (style.arabic ? 286 : 254)
         );
         greetingEl.style.top = `${Math.round(greetingTop)}px`;
         greetingEl.style.width = `${Math.round(Math.min(viewW * 0.92, Math.max(stageW * 0.95, 340)))}px`;
@@ -1192,6 +1330,41 @@
       let isPaused = false;
       let greetingShown = false;
 
+      // Interactive wish & fireworks state
+      const WISH_HOLD_SECONDS = 1.65;
+      let wishHolding = false;
+      let wishProgress = 0;
+      let wishGranted = false;
+      let wishSparks = [];
+      let fireworkRockets = [];
+      let fireworkParticles = [];
+      let fireworkQueue = [];
+      let wishBtnEl = null;
+      let wishFillEl = null;
+      let wishLabelEl = null;
+      let wishMsgEl = null;
+
+      function resetWishUI() {
+        wishHolding = false;
+        wishProgress = 0;
+        wishGranted = false;
+        wishSparks = [];
+        fireworkRockets = [];
+        fireworkParticles = [];
+        fireworkQueue = [];
+        if (wishBtnEl) {
+          wishBtnEl.classList.remove("visible", "holding");
+          wishBtnEl.setAttribute("aria-label", "Hold to make a wish");
+        }
+        if (wishFillEl) wishFillEl.style.transform = "scaleX(0)";
+        if (wishLabelEl) wishLabelEl.textContent = "Hold to make a wish";
+        if (wishMsgEl) {
+          wishMsgEl.classList.remove("visible");
+          wishMsgEl.textContent = "";
+          wishMsgEl.hidden = true;
+        }
+      }
+
       function resetAnimation() {
         animTime = 0;
         userVel = 0;
@@ -1200,6 +1373,7 @@
         greetingShown = false;
         greetingEl.classList.remove("visible");
         replayBtn.classList.remove("visible");
+        resetWishUI();
       }
 
       function spawnTopperBurst(tx, ty) {
@@ -1680,6 +1854,232 @@
         ctx.restore();
       }
 
+      // Queue staggered celebratory fireworks after a wish is completed
+      function launchWishFireworks() {
+        const apex = project(0, treeHeight, 0);
+        const topY = Math.max(viewH * 0.1, apex.y - 36 * perspectiveScale);
+        const midY = Math.max(viewH * 0.2, apex.y + 34 * perspectiveScale);
+        const leftX = centerX - Math.min(stageW * 0.34, viewW * 0.34);
+        const rightX = centerX + Math.min(stageW * 0.34, viewW * 0.34);
+
+        const spots = [
+          { x: centerX, y: topY, delay: 0 },
+          { x: leftX, y: midY, delay: 0.34 },
+          { x: rightX, y: midY - 12 * perspectiveScale, delay: 0.68 },
+          { x: centerX - stageW * 0.18, y: topY + 28 * perspectiveScale, delay: 1.15 },
+          { x: centerX + stageW * 0.2, y: topY + 22 * perspectiveScale, delay: 1.55 }
+        ];
+
+        for (let i = 0; i < spots.length; i++) {
+          fireworkQueue.push({
+            tx: spots[i].x + rand(-18, 18) * perspectiveScale,
+            ty: spots[i].y + rand(-14, 14) * perspectiveScale,
+            timer: spots[i].delay
+          });
+        }
+      }
+
+      function spawnFireworkBurst(bx, by) {
+        const palette = styleKey === "b"
+          ? [sprites.cyanHalo, sprites.garlandBead, sprites.goldHalo, sprites.snowFlake]
+          : [sprites.goldHalo, sprites.redGlow, sprites.garlandBead, sprites.snowFlake];
+
+        const primarySprite = palette[Math.floor(Math.random() * palette.length)];
+        const accentSprite = palette[Math.floor(Math.random() * palette.length)];
+        const count = 44;
+
+        // Bright flash core flare
+        burstParticles.push({
+          x: bx,
+          y: by,
+          vx: 0,
+          vy: 0,
+          life: 0,
+          maxLife: 0.42,
+          size: 72 * perspectiveScale,
+          sprite: sprites.whiteFlare
+        });
+
+        for (let i = 0; i < count; i++) {
+          const angle = (i / count) * Math.PI * 2 + rand(-0.08, 0.08);
+          const ring = i % 2 === 0 ? 1.0 : 0.62;
+          const speed = rand(72, 175) * ring * perspectiveScale;
+          fireworkParticles.push({
+            x: bx,
+            y: by,
+            px: bx,
+            py: by,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 0,
+            maxLife: rand(1.15, 2.05),
+            size: rand(10, 22) * perspectiveScale * (ring === 1 ? 1 : 0.8),
+            sprite: i % 3 === 0 ? accentSprite : primarySprite
+          });
+        }
+      }
+
+      function updateAndDrawWish(dt) {
+        // 1. Update hold progress bar smoothly
+        if (wishBtnEl && wishBtnEl.classList.contains("visible")) {
+          if (wishHolding) {
+            wishProgress = Math.min(1, wishProgress + dt / WISH_HOLD_SECONDS);
+            // Spawn gentle rising sparks from the wish button toward the tree topper
+            if (Math.random() < 0.72) {
+              const rect = wishBtnEl.getBoundingClientRect();
+              const sx = rect.left + rect.width * rand(0.18, 0.82);
+              const sy = rect.top + 6;
+              wishSparks.push({
+                x: sx,
+                y: sy,
+                vx: (centerX - sx) * rand(0.5, 1.1) + rand(-24, 24),
+                vy: -rand(140, 260) * perspectiveScale,
+                life: 0,
+                maxLife: rand(0.75, 1.25),
+                size: rand(11, 22) * perspectiveScale,
+                sprite: styleKey === "b"
+                  ? (Math.random() < 0.55 ? sprites.cyanHalo : sprites.goldHalo)
+                  : (Math.random() < 0.7 ? sprites.goldHalo : sprites.redGlow)
+              });
+            }
+
+            if (wishProgress >= 1) {
+              wishHolding = false;
+              wishGranted = true;
+              wishProgress = 0;
+              wishBtnEl.classList.remove("holding");
+              if (wishFillEl) wishFillEl.style.transform = "scaleX(0)";
+              if (wishLabelEl) wishLabelEl.textContent = "Make another wish";
+              wishBtnEl.setAttribute("aria-label", "Hold to make another wish");
+
+              if (wishMsgEl) {
+                wishMsgEl.textContent = style.wishMessage;
+                wishMsgEl.hidden = false;
+                // Trigger smooth CSS fade-in on next frame
+                requestAnimationFrame(() => wishMsgEl.classList.add("visible"));
+              }
+
+              try {
+                if (navigator.vibrate) navigator.vibrate(25);
+              } catch (_) {}
+
+              launchWishFireworks();
+
+              // Optional subtle celebratory bell chime only if music is already active
+              if (typeof musicEngine !== "undefined" && musicEngine.isPlaying) {
+                musicEngine.playWishChime();
+              }
+            } else if (wishFillEl) {
+              wishFillEl.style.transform = `scaleX(${wishProgress.toFixed(3)})`;
+            }
+          } else if (wishProgress > 0) {
+            wishProgress = Math.max(0, wishProgress - dt * 1.8);
+            if (wishFillEl) wishFillEl.style.transform = `scaleX(${wishProgress.toFixed(3)})`;
+          }
+        }
+
+        // 2. Process queued firework rockets
+        for (let i = fireworkQueue.length - 1; i >= 0; i--) {
+          const item = fireworkQueue[i];
+          item.timer -= dt;
+          if (item.timer <= 0) {
+            const startX = item.tx + rand(-42, 42) * perspectiveScale;
+            const startY = viewH * 0.78;
+            const flight = 0.62;
+            fireworkRockets.push({
+              x: startX,
+              y: startY,
+              sx: startX,
+              sy: startY,
+              tx: item.tx,
+              ty: item.ty,
+              life: 0,
+              dur: flight,
+              sprite: styleKey === "b" ? sprites.cyanHalo : sprites.goldHalo
+            });
+            fireworkQueue.splice(i, 1);
+          }
+        }
+
+        // 3. Draw rising wish sparks, rockets, and chrysanthemum bursts
+        if (wishSparks.length === 0 && fireworkRockets.length === 0 && fireworkParticles.length === 0) {
+          return;
+        }
+
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+
+        for (let i = wishSparks.length - 1; i >= 0; i--) {
+          const p = wishSparks[i];
+          p.life += dt;
+          if (p.life >= p.maxLife) {
+            wishSparks.splice(i, 1);
+            continue;
+          }
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx += (centerX - p.x) * 0.9 * dt;
+          const a = 1 - p.life / p.maxLife;
+          const sz = p.size * (0.45 + 0.55 * a);
+          ctx.globalAlpha = a * 0.92;
+          ctx.drawImage(p.sprite, p.x - sz / 2, p.y - sz / 2, sz, sz);
+        }
+
+        for (let i = fireworkRockets.length - 1; i >= 0; i--) {
+          const r = fireworkRockets[i];
+          r.life += dt;
+          const p = clamp(r.life / r.dur, 0, 1);
+          const e = easeOutCubic(p);
+          const nx = lerp(r.sx, r.tx, e);
+          const ny = lerp(r.sy, r.ty, e);
+          const sz = 20 * perspectiveScale;
+          ctx.globalAlpha = 0.95;
+          ctx.drawImage(r.sprite, nx - sz / 2, ny - sz / 2, sz, sz);
+
+          if (Math.random() < 0.85) {
+            fireworkParticles.push({
+              x: nx,
+              y: ny,
+              px: nx,
+              py: ny,
+              vx: rand(-14, 14),
+              vy: rand(12, 36),
+              life: 0,
+              maxLife: 0.34,
+              size: 9 * perspectiveScale,
+              sprite: r.sprite
+            });
+          }
+
+          if (p >= 1) {
+            spawnFireworkBurst(r.tx, r.ty);
+            fireworkRockets.splice(i, 1);
+          }
+        }
+
+        for (let i = fireworkParticles.length - 1; i >= 0; i--) {
+          const p = fireworkParticles[i];
+          p.life += dt;
+          if (p.life >= p.maxLife) {
+            fireworkParticles.splice(i, 1);
+            continue;
+          }
+          p.px = p.x;
+          p.py = p.y;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= Math.pow(0.24, dt);
+          p.vy = p.vy * Math.pow(0.28, dt) + 52 * perspectiveScale * dt;
+          const a = 1 - p.life / p.maxLife;
+          const tw = 0.65 + 0.35 * Math.sin(p.life * 26 + i);
+          const sz = p.size * (0.4 + 0.6 * a);
+          ctx.globalAlpha = a * tw * 0.95;
+          ctx.drawImage(p.sprite, p.x - sz / 2, p.y - sz / 2, sz, sz);
+        }
+
+        ctx.restore();
+      }
+
       function frame(now) {
         if (isPaused) {
           lastFrameTime = now;
@@ -1969,15 +2369,59 @@
 
         drawBursts(dt);
         drawSnow(dt, animTime);
+        updateAndDrawWish(dt);
 
-        // Reveal safe DOM greeting & replay button
+        // Reveal safe DOM greeting, wish button, & replay button
         if (!greetingShown && animTime >= CONFIG.textStart) {
           greetingShown = true;
           greetingEl.classList.add("visible");
           replayBtn.classList.add("visible");
+          if (wishBtnEl) wishBtnEl.classList.add("visible");
         }
 
         requestAnimationFrame(frame);
+      }
+
+      // Bind Hold-to-Make-a-Wish DOM references & pointer/keyboard handlers
+      wishBtnEl = document.getElementById("wishBtn");
+      wishFillEl = document.getElementById("wishFill");
+      wishLabelEl = document.getElementById("wishLabel");
+      wishMsgEl = document.getElementById("wishMsg");
+
+      function startWishHold(e) {
+        if (!wishBtnEl || !wishBtnEl.classList.contains("visible")) return;
+        if (e && e.cancelable && e.type === "pointerdown") e.preventDefault();
+        wishHolding = true;
+        wishBtnEl.classList.add("holding");
+        if (wishLabelEl) wishLabelEl.textContent = "Keep holding…";
+      }
+
+      function stopWishHold() {
+        if (!wishHolding) return;
+        wishHolding = false;
+        if (wishBtnEl) wishBtnEl.classList.remove("holding");
+        if (wishLabelEl) {
+          wishLabelEl.textContent = wishGranted ? "Make another wish" : "Hold to make a wish";
+        }
+      }
+
+      if (wishBtnEl) {
+        wishBtnEl.addEventListener("pointerdown", startWishHold);
+        wishBtnEl.addEventListener("pointerup", stopWishHold);
+        wishBtnEl.addEventListener("pointercancel", stopWishHold);
+        wishBtnEl.addEventListener("pointerleave", stopWishHold);
+        wishBtnEl.addEventListener("contextmenu", (e) => e.preventDefault());
+        wishBtnEl.addEventListener("keydown", (e) => {
+          if ((e.key === " " || e.key === "Enter") && !e.repeat) {
+            e.preventDefault();
+            startWishHold(e);
+          }
+        });
+        wishBtnEl.addEventListener("keyup", (e) => {
+          if (e.key === " " || e.key === "Enter") {
+            stopWishHold();
+          }
+        });
       }
 
       canvas.addEventListener("pointerdown", (e) => {
@@ -2102,20 +2546,20 @@
           return true;
         },
 
-        // Style A voice 1: Clear, smooth felt piano (low CPU, zero buzz on phone speakers)
+        // Style A voice 1: Soft felt piano (rounded, clear on phone speakers)
         playPiano(freq, start, dur, vel) {
           const ac = this.ac;
           const t = Math.max(start, ac.currentTime + 0.008);
           const filter = ac.createBiquadFilter();
           filter.type = "lowpass";
           filter.Q.value = 0.5;
-          filter.frequency.setValueAtTime(2400, t);
-          filter.frequency.exponentialRampToValueAtTime(980, t + dur);
+          filter.frequency.setValueAtTime(2200, t);
+          filter.frequency.exponentialRampToValueAtTime(900, t + dur);
 
           const out = ac.createGain();
           out.gain.setValueAtTime(0.0001, t);
-          out.gain.linearRampToValueAtTime(vel, t + 0.014);
-          out.gain.exponentialRampToValueAtTime(vel * 0.48, t + Math.min(0.28, dur * 0.45));
+          out.gain.linearRampToValueAtTime(vel, t + 0.018);
+          out.gain.exponentialRampToValueAtTime(vel * 0.48, t + Math.min(0.32, dur * 0.45));
           out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
 
           const osc = ac.createOscillator();
@@ -2127,9 +2571,9 @@
           body.frequency.setValueAtTime(freq, t);
 
           const bg = ac.createGain();
-          bg.gain.value = 0.6;
+          bg.gain.value = 0.68;
           const tg = ac.createGain();
-          tg.gain.value = 0.4;
+          tg.gain.value = 0.32;
 
           osc.connect(tg); tg.connect(filter);
           body.connect(bg); bg.connect(filter);
@@ -2148,14 +2592,14 @@
           };
         },
 
-        // Style A voice 2: Pure, crystal-clear gentle music-box bell
+        // Style A voice 2: Delicate music-box bell
         playBell(freq, start, dur, vel) {
           const ac = this.ac;
           const t = Math.max(start, ac.currentTime + 0.008);
           const out = ac.createGain();
           out.gain.setValueAtTime(0.0001, t);
-          out.gain.linearRampToValueAtTime(vel, t + 0.008);
-          out.gain.exponentialRampToValueAtTime(vel * 0.42, t + Math.min(0.22, dur * 0.35));
+          out.gain.linearRampToValueAtTime(vel, t + 0.009);
+          out.gain.exponentialRampToValueAtTime(vel * 0.4, t + Math.min(0.24, dur * 0.35));
           out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
 
           const f1 = ac.createOscillator();
@@ -2167,8 +2611,8 @@
           f2.frequency.setValueAtTime(freq * 2, t);
 
           const g2 = ac.createGain();
-          g2.gain.setValueAtTime(0.18, t);
-          g2.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.45);
+          g2.gain.setValueAtTime(0.15, t);
+          g2.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.42);
 
           f1.connect(out);
           f2.connect(g2);
@@ -2185,6 +2629,111 @@
           f1.onended = () => {
             try { out.disconnect(); g2.disconnect(); } catch (_) {}
           };
+        },
+
+        // Style A voice 3: Gentle nylon-guitar-like pluck
+        playNylonPluck(freq, start, dur, vel) {
+          const ac = this.ac;
+          const t = Math.max(start, ac.currentTime + 0.008);
+
+          const filter = ac.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.Q.value = 0.7;
+          filter.frequency.setValueAtTime(2800, t);
+          filter.frequency.exponentialRampToValueAtTime(620, t + Math.min(0.2, dur * 0.45));
+          filter.frequency.exponentialRampToValueAtTime(420, t + dur);
+
+          const out = ac.createGain();
+          out.gain.setValueAtTime(0.0001, t);
+          out.gain.linearRampToValueAtTime(vel, t + 0.005);
+          out.gain.exponentialRampToValueAtTime(vel * 0.44, t + 0.14);
+          out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+          const oTri = ac.createOscillator();
+          oTri.type = "triangle";
+          oTri.frequency.setValueAtTime(freq, t);
+          oTri.detune.setValueAtTime(6, t);
+          oTri.detune.exponentialRampToValueAtTime(0.01, t + 0.025);
+
+          const oSaw = ac.createOscillator();
+          oSaw.type = "sawtooth";
+          oSaw.frequency.setValueAtTime(freq, t);
+
+          const gTri = ac.createGain();
+          gTri.gain.value = 0.78;
+          const gSaw = ac.createGain();
+          gSaw.gain.value = 0.12;
+
+          oTri.connect(gTri); gTri.connect(filter);
+          oSaw.connect(gSaw); gSaw.connect(filter);
+          filter.connect(out);
+
+          out.connect(this.master);
+          if (this.echoSend) out.connect(this.echoSend);
+
+          const stopAt = t + dur + 0.04;
+          oTri.start(t);
+          oSaw.start(t);
+          oTri.stop(stopAt);
+          oSaw.stop(stopAt);
+          oTri.onended = () => {
+            try { out.disconnect(); filter.disconnect(); gTri.disconnect(); gSaw.disconnect(); } catch (_) {}
+          };
+        },
+
+        // Style A voice 4: Soft round bass (kept in F3-C4 range for clean phone speakers)
+        playSoftBass(freq, start, dur, vel) {
+          const ac = this.ac;
+          const t = Math.max(start, ac.currentTime + 0.008);
+          const filter = ac.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.frequency.value = 620;
+
+          const out = ac.createGain();
+          out.gain.setValueAtTime(0.0001, t);
+          out.gain.linearRampToValueAtTime(vel, t + 0.022);
+          out.gain.exponentialRampToValueAtTime(vel * 0.55, t + Math.min(0.4, dur * 0.5));
+          out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+          const s1 = ac.createOscillator();
+          s1.type = "sine";
+          s1.frequency.setValueAtTime(freq, t);
+
+          const s2 = ac.createOscillator();
+          s2.type = "triangle";
+          s2.frequency.setValueAtTime(freq, t);
+
+          const g1 = ac.createGain(); g1.gain.value = 0.84;
+          const g2 = ac.createGain(); g2.gain.value = 0.16;
+
+          s1.connect(g1); g1.connect(filter);
+          s2.connect(g2); g2.connect(filter);
+          filter.connect(out);
+          out.connect(this.master);
+
+          const stopAt = t + dur + 0.04;
+          s1.start(t);
+          s2.start(t);
+          s1.stop(stopAt);
+          s2.stop(stopAt);
+          s1.onended = () => {
+            try { out.disconnect(); filter.disconnect(); g1.disconnect(); g2.disconnect(); } catch (_) {}
+          };
+        },
+
+        // Gentle ascending sparkle chime when a wish completes while music is active
+        playWishChime() {
+          if (!this.ac || !this.isPlaying) return;
+          const now = this.ac.currentTime + 0.02;
+          const notes = styleKey === "b" ? [72, 76, 79, 84] : [77, 81, 84, 89];
+          for (let i = 0; i < notes.length; i++) {
+            const freq = midiToFreq(notes[i]);
+            if (styleKey === "b") {
+              this.playChipArp(freq, now + i * 0.085, 0.55, 0.07);
+            } else {
+              this.playBell(freq, now + i * 0.095, 1.35, 0.16);
+            }
+          }
         },
 
         // Style B voice 1: Sweetened retro chiptune lead
@@ -2291,31 +2840,31 @@
           };
         },
 
-        // Instrumental Jingle Bells (Style A): F major, slow 92 BPM, 16 bars x 8 eighth-steps = 128 steps
-        // Bass voiced in F3-C4 so small phone speakers reproduce it cleanly without buzzing
+        // Instrumental Jingle Bells (Style A): F major, slow nostalgic 78 BPM, 16 bars x 8 eighth-steps
+        // Hispanic-inspired gentle sway: soft bass (F3-C4), nylon-guitar-like plucks, felt piano, delicate bells
         scheduleStyleAStep(step, t) {
-          const eighth = 60 / 92 / 2; // ~0.326s
+          const eighth = 60 / 78 / 2; // ~0.3846s
           const beat = eighth * 2;
           const bar = Math.floor(step / 8);
           const s = step % 8;
 
           const chords = [
-            { bass: 53, tones: [57, 60] },     // F
-            { bass: 53, tones: [57, 60] },     // F
-            { bass: 53, tones: [57, 60] },     // F
-            { bass: 53, tones: [57, 60] },     // F
-            { bass: 58, tones: [62, 65] },     // Bb
-            { bass: 53, tones: [57, 60] },     // F
-            { bass: 55, tones: [59, 62] },     // G7
-            { bass: 60, tones: [64, 67] },     // C7
-            { bass: 53, tones: [57, 60] },     // F
-            { bass: 53, tones: [57, 60] },     // F
-            { bass: 53, tones: [57, 60] },     // F
-            { bass: 53, tones: [57, 60] },     // F
-            { bass: 58, tones: [62, 65] },     // Bb
-            { bass: 53, tones: [57, 60] },     // F
-            { bass: 60, tones: [64, 67] },     // C7
-            { bass: 53, tones: [57, 60] }      // F
+            { bass: 53, alt: 60, arp: [60, 64, 65] }, // Fmaj7 color
+            { bass: 53, alt: 57, arp: [57, 60, 64] }, // Fmaj7
+            { bass: 53, alt: 60, arp: [60, 62, 65] }, // F6/add9 feel
+            { bass: 53, alt: 57, arp: [57, 60, 64], roll: true }, // Fmaj7 cadence
+            { bass: 58, alt: 53, arp: [62, 65, 69] }, // Bbmaj7
+            { bass: 53, alt: 57, arp: [60, 64, 65] }, // Fmaj7
+            { bass: 55, alt: 59, arp: [62, 65, 67] }, // G7 color
+            { bass: 60, alt: 55, arp: [64, 67, 70], roll: true }, // C7 cadence
+            { bass: 53, alt: 60, arp: [60, 64, 65] }, // Fmaj7
+            { bass: 53, alt: 57, arp: [57, 60, 64] }, // Fmaj7
+            { bass: 53, alt: 60, arp: [60, 62, 65] }, // F6/add9 feel
+            { bass: 53, alt: 57, arp: [57, 60, 64], roll: true }, // Fmaj7 cadence
+            { bass: 58, alt: 53, arp: [62, 65, 69] }, // Bbmaj7
+            { bass: 53, alt: 57, arp: [60, 64, 65] }, // Fmaj7
+            { bass: 60, alt: 55, arp: [64, 67, 70] }, // C7
+            { bass: 53, alt: 60, arp: [57, 60, 64], roll: true }  // Fmaj7 resolve
           ];
 
           const melody = [
@@ -2338,25 +2887,33 @@
           ];
 
           const ch = chords[bar];
-          // Clean, uncrowded slow piano left hand (only 1 voice per step -> zero distortion!)
+          // Soft Hispanic-inspired pulse: grounded bass + dotted nylon-guitar pluck + uncrowded response
           if (s === 0) {
-            this.playPiano(midiToFreq(ch.bass), t, beat * 1.85, 0.16);
-          } else if (s === 2) {
-            this.playPiano(midiToFreq(ch.tones[0]), t, beat * 1.25, 0.1);
+            this.playSoftBass(midiToFreq(ch.bass), t, beat * 1.65, 0.17);
+            this.playPiano(midiToFreq(ch.arp[0]), t + 0.015, beat * 1.4, 0.075);
+          } else if (s === 3) {
+            this.playNylonPluck(midiToFreq(ch.arp[0]), t, beat * 1.15, 0.13);
           } else if (s === 4) {
-            this.playPiano(midiToFreq(ch.tones[1]), t, beat * 1.55, 0.115);
+            this.playSoftBass(midiToFreq(ch.alt), t, beat * 1.35, 0.115);
+            this.playNylonPluck(midiToFreq(ch.arp[1]), t + 0.012, beat * 1.25, 0.125);
           } else if (s === 6) {
-            this.playPiano(midiToFreq(ch.tones[0]), t, beat * 1.05, 0.085);
+            if (ch.roll) {
+              this.playNylonPluck(midiToFreq(ch.arp[0]), t, beat * 1.2, 0.09);
+              this.playNylonPluck(midiToFreq(ch.arp[1]), t + 0.028, beat * 1.2, 0.095);
+              this.playNylonPluck(midiToFreq(ch.arp[2]), t + 0.056, beat * 1.25, 0.1);
+            } else {
+              this.playNylonPluck(midiToFreq(ch.arp[2]), t, beat * 1.05, 0.11);
+            }
           }
 
-          // Clear, unmistakable Jingle Bells melody: gentle bell on top + soft piano octave below
+          // Tender Jingle Bells melody: delicate bell on top + soft felt piano octave cushion
           const m = melody[step];
           if (m > 0) {
             let hold = 1;
             while (step + hold < 128 && melody[step + hold] === 0 && hold < 8) hold++;
-            const dur = Math.max(eighth * 1.05, eighth * hold * 0.96);
-            this.playPiano(midiToFreq(m - 12), t, dur * 1.08, 0.17);
-            this.playBell(midiToFreq(m), t, dur * 1.18, 0.25);
+            const dur = Math.max(eighth * 1.1, eighth * hold * 0.94);
+            this.playPiano(midiToFreq(m - 12), t, dur * 1.05, 0.145);
+            this.playBell(midiToFreq(m), t, dur * 1.14, 0.23);
           }
 
           return eighth;
