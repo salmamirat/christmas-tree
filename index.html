@@ -1,0 +1,1906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="description" content="A personalized mobile-first animated Christmas tree built with pure HTML, CSS, and JavaScript Canvas." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23000'/%3E%3Cpath d='M16 4l6 9h-3l5 8h-5v5h-6v-5H8l5-8h-3z' fill='%2316c66a'/%3E%3Ccircle cx='16' cy='5' r='2.5' fill='%23ffd166'/%3E%3C/svg%3E" />
+  <title>Merry Christmas</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #000000;
+      overflow: hidden;
+      overscroll-behavior: none;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: pan-y;
+      color: #f8f1df;
+    }
+
+    .scene {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      background: #000000;
+      overflow: hidden;
+    }
+
+    #treeCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    #treeCanvas:active {
+      cursor: grabbing;
+    }
+
+    /* Personalized greeting card overlay — rendered safely via textContent */
+    .greeting {
+      position: fixed;
+      left: 50%;
+      top: 74%;
+      transform: translateX(-50%) translateY(16px);
+      width: min(92vw, 390px);
+      padding: 0 18px;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 1.35s cubic-bezier(0.22, 1, 0.36, 1), transform 1.35s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 5;
+    }
+
+    .greeting.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .greeting-divider {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 0 auto 12px;
+      width: min(62%, 170px);
+    }
+
+    .greeting-divider::before,
+    .greeting-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+    }
+
+    .greeting-gem {
+      width: 6px;
+      height: 6px;
+      transform: rotate(45deg);
+      flex: 0 0 auto;
+    }
+
+    .greeting-main {
+      font-weight: 400;
+      line-height: 1.18;
+      letter-spacing: 0.015em;
+      overflow-wrap: break-word;
+    }
+
+    .greeting-sub {
+      margin-top: 8px;
+      line-height: 1.45;
+      letter-spacing: 0.02em;
+    }
+
+    .greeting-ar {
+      margin-top: 6px;
+      font-size: 0.94rem;
+      line-height: 1.5;
+      letter-spacing: 0;
+    }
+
+    .greeting-sig {
+      margin-top: 8px;
+      font-size: 0.82rem;
+      letter-spacing: 0.09em;
+    }
+
+    /* Warm theme typography & palette */
+    body.theme-warm .greeting {
+      font-family: Georgia, "Times New Roman", "Palatino Linotype", Palatino, serif;
+    }
+
+    body.theme-warm .greeting-divider::before {
+      background: linear-gradient(90deg, rgba(255, 218, 128, 0), rgba(255, 224, 152, 0.7));
+    }
+
+    body.theme-warm .greeting-divider::after {
+      background: linear-gradient(90deg, rgba(255, 224, 152, 0.7), rgba(255, 218, 128, 0));
+    }
+
+    body.theme-warm .greeting-gem {
+      background: #ffe9a8;
+      box-shadow: 0 0 8px rgba(255, 210, 102, 0.85);
+    }
+
+    body.theme-warm .greeting-main {
+      font-style: italic;
+      font-size: clamp(1.38rem, 6.2vw, 1.82rem);
+      color: #fff2cc;
+      text-shadow: 0 0 18px rgba(255, 198, 92, 0.58), 0 0 4px rgba(255, 240, 200, 0.4);
+    }
+
+    body.theme-warm .greeting-sub {
+      font-size: 0.84rem;
+      color: rgba(255, 232, 186, 0.84);
+      font-style: normal;
+      text-shadow: 0 0 10px rgba(255, 192, 92, 0.25);
+    }
+
+    body.theme-warm .greeting-ar {
+      font-family: "Segoe UI", Tahoma, "Noto Naskh Arabic", "Geeza Pro", Arial, sans-serif;
+      color: rgba(255, 220, 148, 0.88);
+      text-shadow: 0 0 10px rgba(255, 190, 82, 0.28);
+    }
+
+    body.theme-warm .greeting-sig {
+      font-style: italic;
+      color: rgba(247, 210, 140, 0.78);
+    }
+
+    /* Tech theme typography & palette */
+    body.theme-tech .greeting {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    body.theme-tech .greeting-divider::before {
+      background: linear-gradient(90deg, rgba(56, 189, 248, 0), rgba(103, 232, 249, 0.72));
+    }
+
+    body.theme-tech .greeting-divider::after {
+      background: linear-gradient(90deg, rgba(103, 232, 249, 0.72), rgba(56, 189, 248, 0));
+    }
+
+    body.theme-tech .greeting-gem {
+      background: #7dd3fc;
+      box-shadow: 0 0 9px rgba(34, 211, 238, 0.9);
+    }
+
+    body.theme-tech .greeting-main {
+      font-weight: 500;
+      font-size: clamp(1.32rem, 6vw, 1.72rem);
+      letter-spacing: 0.03em;
+      color: #e6fbff;
+      text-shadow: 0 0 18px rgba(34, 211, 238, 0.55), 0 0 6px rgba(125, 211, 252, 0.35);
+    }
+
+    body.theme-tech .greeting-sub {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.76rem;
+      color: rgba(148, 242, 224, 0.88);
+      letter-spacing: 0.025em;
+      text-shadow: 0 0 10px rgba(34, 211, 238, 0.25);
+    }
+
+    body.theme-tech .greeting-sig {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+      font-size: 0.76rem;
+      color: rgba(186, 230, 253, 0.76);
+      letter-spacing: 0.08em;
+    }
+
+    /* Subtle accessible replay button appearing gently after the greeting */
+    .replay-btn {
+      position: fixed;
+      right: max(14px, env(safe-area-inset-right));
+      bottom: max(14px, env(safe-area-inset-bottom));
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 224, 150, 0.28);
+      background: rgba(8, 12, 10, 0.5);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      color: rgba(255, 234, 185, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.9);
+      transition: opacity 0.6s ease, transform 0.3s ease, border-color 0.25s ease, background 0.25s ease;
+      z-index: 10;
+    }
+
+    body.theme-tech .replay-btn {
+      border-color: rgba(103, 232, 249, 0.3);
+      color: rgba(186, 230, 253, 0.88);
+    }
+
+    .replay-btn.visible {
+      opacity: 0.68;
+      pointer-events: auto;
+      transform: scale(1);
+    }
+
+    .replay-btn:hover,
+    .replay-btn:focus-visible {
+      opacity: 1;
+      outline: none;
+    }
+
+    body.theme-warm .replay-btn:hover,
+    body.theme-warm .replay-btn:focus-visible {
+      border-color: rgba(255, 224, 150, 0.65);
+      background: rgba(22, 18, 12, 0.72);
+    }
+
+    body.theme-tech .replay-btn:hover,
+    body.theme-tech .replay-btn:focus-visible {
+      border-color: rgba(103, 232, 249, 0.68);
+      background: rgba(8, 22, 26, 0.75);
+    }
+
+    .replay-btn:active {
+      transform: scale(0.93);
+    }
+  </style>
+</head>
+<body class="theme-warm">
+  <main class="scene">
+    <canvas id="treeCanvas" aria-label="Animated glowing Christmas tree"></canvas>
+
+    <section id="greeting" class="greeting" aria-live="polite">
+      <div class="greeting-divider" aria-hidden="true">
+        <span class="greeting-gem"></span>
+      </div>
+      <h1 id="mainText" class="greeting-main">Merry Christmas</h1>
+      <p id="subText" class="greeting-sub"></p>
+      <p id="arabicText" class="greeting-ar" dir="rtl" lang="ar" hidden></p>
+      <p id="sigText" class="greeting-sig"></p>
+    </section>
+
+    <button id="replayBtn" class="replay-btn" type="button" aria-label="Replay Christmas tree animation" title="Replay">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+        <path d="M3 3v5h5" />
+      </svg>
+    </button>
+  </main>
+
+  <script>
+    // =========================================================================
+    // EDITABLE SETTINGS — Name comes only from URL: ?name=...&theme=warm|tech
+    // =========================================================================
+    const SETTINGS = {
+      message: "Merry Christmas",
+      theme: "warm",         // "warm" or "tech"
+      treeColors: [
+        "#0b8a4b",
+        "#16c66a",
+        "#3ee68f",
+        "#8cf5b8",
+        "#055b35"
+      ]
+    };
+
+    // Theme presets
+    const THEMES = {
+      warm: {
+        topper: "bow",
+        subtitle: "I made this little tree for you",
+        arabic: "عيد ميلاد مجيد",
+        signature: "— Salma",
+        treeColors: [
+          "#0c7e45", // cozy pine
+          "#19b862", // warm emerald
+          "#41db84", // luminous green
+          "#9cf2b8", // soft highlight
+          "#064f2d"  // deep evergreen shadow
+        ],
+        charGlyphs: ["*", "+", "·", "✦", "×", "•", "◇", "0", "1", "M", "X", "S", "A", "T", "R", "E", "Y"],
+        charScale: 1.0,
+        charRatio: 0.58,
+        glyphSwapChance: 0.12,
+        auraInner: "rgba(38, 28, 12, 0.38)",
+        auraMid: "rgba(10, 32, 20, 0.22)",
+        floorCore: "rgba(255, 198, 92, 0.34)",
+        floorMid: "rgba(42, 168, 94, 0.2)",
+        floorOuter: "rgba(18, 72, 42, 0.08)",
+        garlandRibbon: "rgba(255, 212, 92, ",
+        garlandCore: "rgba(255,252,225,1)",
+        garlandMid: "rgba(255,214,98,0.92)",
+        garlandOuter: "rgba(244,174,48,0.28)",
+        garlandEdge: "rgba(217,140,20,0)",
+        beadCore: "rgba(255,255,240,1)",
+        beadMid: "rgba(255,215,96,0.98)",
+        beadOuter: "rgba(217,142,24,0.35)",
+        trunkGlyphColor: "#e09238",
+        snowTint: "rgba(255,232,188,0.52)",
+        starWarmBias: 0.65,
+        lightColors: [
+          "#fff7db", // warm candle white
+          "#ffd166", // honey gold
+          "#ffbe4f", // amber gold
+          "#ffe29a", // champagne
+          "#f59e0b"  // deep warm gold
+        ],
+        ornamentColors: [
+          { base: "#d91e43", hi: "#ff99aa", dark: "#5c0519" }, // ruby red
+          { base: "#f0a92b", hi: "#fff0b3", dark: "#73420a" }, // champagne gold
+          { base: "#c97a2b", hi: "#ffd9a8", dark: "#5e310a" }, // warm bronze
+          { base: "#f0e2c8", hi: "#ffffff", dark: "#7c6b52" }, // antique pearl
+          { base: "#b91c3a", hi: "#fca5a5", dark: "#4c0519" }, // velvet berry
+          { base: "#e5b84b", hi: "#fef9c3", dark: "#713f12" }  // soft brass
+        ],
+        canvasLabel: "Animated warm glowing Christmas tree with golden lights and a red bow"
+      },
+      tech: {
+        topper: "star",
+        subtitle: "I coded this little tree for you",
+        arabic: "",
+        signature: "— Salma",
+        treeColors: [
+          "#0aa65b", // terminal green
+          "#14e070", // crisp neon emerald
+          "#36f596", // bright code mint
+          "#9effcb", // luminous highlight
+          "#045d36"  // dark matrix pine
+        ],
+        charGlyphs: ["0", "1", "{", "}", "<", ">", "/", "\\", ";", "=", "+", "#", "*", ":", "_", "[", "]", "|", "^", "~"],
+        charScale: 1.24,
+        charRatio: 0.72,
+        glyphSwapChance: 0.34,
+        auraInner: "rgba(6, 38, 34, 0.42)",
+        auraMid: "rgba(4, 22, 42, 0.24)",
+        floorCore: "rgba(56, 189, 248, 0.28)",
+        floorMid: "rgba(20, 210, 118, 0.22)",
+        floorOuter: "rgba(6, 80, 72, 0.08)",
+        garlandRibbon: "rgba(96, 224, 255, ",
+        garlandCore: "rgba(240,253,255,1)",
+        garlandMid: "rgba(56,220,255,0.92)",
+        garlandOuter: "rgba(14,165,233,0.3)",
+        garlandEdge: "rgba(2,132,199,0)",
+        beadCore: "rgba(240,253,255,1)",
+        beadMid: "rgba(96,216,255,0.96)",
+        beadOuter: "rgba(14,145,220,0.36)",
+        trunkGlyphColor: "#4fd19c",
+        snowTint: "rgba(186,238,255,0.5)",
+        starWarmBias: 0.15,
+        lightColors: [
+          "#e0f7ff", // ice white-cyan
+          "#22d3ee", // electric cyan
+          "#38bdf8", // crisp sky blue
+          "#60a5fa", // bright cobalt blue
+          "#2dd4bf"  // cool aqua cyan
+        ],
+        ornamentColors: [
+          { base: "#0ea5e9", hi: "#bae6fd", dark: "#0c4a6e" }, // sky blue
+          { base: "#06b6d4", hi: "#cffafe", dark: "#164e63" }, // bright cyan
+          { base: "#3b82f6", hi: "#dbeafe", dark: "#1e3a8a" }, // electric blue
+          { base: "#14b8a6", hi: "#ccfbf1", dark: "#115e59" }, // cool teal
+          { base: "#cbd5e1", hi: "#ffffff", dark: "#475569" }, // brushed silver
+          { base: "#f59e0b", hi: "#fef08a", dark: "#78350f" }  // subtle gold accent
+        ],
+        canvasLabel: "Animated tech Christmas tree made of glowing green code characters with blue and cyan lights and a golden star"
+      }
+    };
+
+    const CONFIG = {
+      trunkGlyphs: ["|", ":", "#", "I", "┃", "•"],
+      buildStart: 0.25,
+      buildDuration: 6.6,
+      garlandStart: 4.3,
+      garlandDuration: 3.0,
+      ornamentStart: 5.8,
+      ornamentDuration: 2.2,
+      lightsStart: 6.1,
+      lightsDuration: 2.3,
+      topperStart: 7.2,
+      topperDuration: 1.55,
+      textStart: 8.3,
+      autoRotateSpeed: 0.27,
+      fov: 920
+    };
+
+    (function () {
+      "use strict";
+
+      // Parse URL parameters safely
+      const params = new URLSearchParams(window.location.search);
+      const rawName = params.get("name") || "";
+      const safeName = rawName.replace(/[\u0000-\u001F\u007F]/g, "").trim().slice(0, 36);
+      const rawTheme = (params.get("theme") || SETTINGS.theme || "warm").trim().toLowerCase();
+      const themeKey = rawTheme === "tech" ? "tech" : "warm";
+      const theme = THEMES[themeKey];
+
+      document.body.classList.remove("theme-warm", "theme-tech");
+      document.body.classList.add(themeKey === "tech" ? "theme-tech" : "theme-warm");
+
+      // Compose personalized lines safely via textContent (never innerHTML)
+      const mainGreeting = safeName
+        ? `${SETTINGS.message}, ${safeName}`
+        : SETTINGS.message;
+
+      document.title = mainGreeting;
+
+      const canvas = document.getElementById("treeCanvas");
+      const ctx = canvas.getContext("2d", { alpha: false });
+      const replayBtn = document.getElementById("replayBtn");
+      const greetingEl = document.getElementById("greeting");
+      const mainTextEl = document.getElementById("mainText");
+      const subTextEl = document.getElementById("subText");
+      const arabicTextEl = document.getElementById("arabicText");
+      const sigTextEl = document.getElementById("sigText");
+
+      canvas.setAttribute("aria-label", theme.canvasLabel);
+      mainTextEl.textContent = mainGreeting;
+      subTextEl.textContent = theme.subtitle;
+      sigTextEl.textContent = theme.signature;
+      if (theme.arabic) {
+        arabicTextEl.textContent = theme.arabic;
+        arabicTextEl.hidden = false;
+      } else {
+        arabicTextEl.textContent = "";
+        arabicTextEl.hidden = true;
+      }
+
+      // Utility helpers
+      const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+      const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+      const easeOutBack = (t) => {
+        const c1 = 1.70158;
+        const c3 = c1 + 1;
+        return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+      };
+      const rand = (a, b) => a + Math.random() * (b - a);
+
+      function hexToRgb(hex) {
+        const h = hex.replace("#", "").trim();
+        const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h;
+        const num = parseInt(full, 16);
+        return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+      }
+
+      function rgba(rgb, a) {
+        return `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${a})`;
+      }
+
+      // Responsive 9:16 stage sizing
+      let viewW = 360;
+      let viewH = 640;
+      let dpr = 1;
+      let stageW = 360;
+      let stageH = 640;
+      let centerX = 180;
+      let baseY = 440;
+      let treeHeight = 320;
+      let treeMaxRadius = 124;
+      let trunkHeight = 44;
+      let trunkRadius = 14;
+      let perspectiveScale = 1;
+
+      // Adapt density cleanly for mobile/Android while keeping thousands of elements
+      const isNarrow = window.innerWidth <= 540;
+      const isLowCore = (navigator.hardwareConcurrency || 4) <= 4;
+      const TOTAL_TREE_ELEMENTS = isLowCore && isNarrow ? 2550 : 3250;
+      const CHAR_COUNT = Math.round(TOTAL_TREE_ELEMENTS * theme.charRatio);
+      const PARTICLE_COUNT = TOTAL_TREE_ELEMENTS - CHAR_COUNT;
+      const TRUNK_COUNT = 210;
+      const GARLAND_POINTS = 250;
+      const ORNAMENT_COUNT = 48;
+      const LIGHT_COUNT = 94;
+      const STAR_COUNT = 225;
+      const SNOW_COUNT = 70;
+      const TOPPER_SPARK_COUNT = 64;
+
+      // Pre-rendered offscreen sprite caches (zero per-particle shadowBlur!)
+      const sprites = {
+        charAtlases: [],
+        glowDots: [],
+        trunkGlyphs: [],
+        trunkGlow: null,
+        garlandGlow: null,
+        garlandBead: null,
+        whiteFlare: null,
+        lightGlows: [],
+        ornaments: [],
+        snowFlake: null,
+        redGlow: null,
+        goldHalo: null,
+        cyanHalo: null
+      };
+
+      function createOffscreen(size) {
+        const c = document.createElement("canvas");
+        c.width = size;
+        c.height = size;
+        return c;
+      }
+
+      function makeRadialSprite(size, stops) {
+        const c = createOffscreen(size);
+        const g = c.getContext("2d");
+        const r = size / 2;
+        const grad = g.createRadialGradient(r, r, 0, r, r, r);
+        for (let i = 0; i < stops.length; i++) {
+          grad.addColorStop(stops[i][0], stops[i][1]);
+        }
+        g.fillStyle = grad;
+        g.fillRect(0, 0, size, size);
+        return c;
+      }
+
+      function makeCharSprite(glyph, hexColor, isTech) {
+        const size = 48;
+        const c = createOffscreen(size);
+        const g = c.getContext("2d");
+        const rgb = hexToRgb(hexColor);
+        const r = size / 2;
+
+        const halo = g.createRadialGradient(r, r, 1, r, r, r);
+        halo.addColorStop(0, rgba(rgb, isTech ? 0.62 : 0.52));
+        halo.addColorStop(0.4, rgba(rgb, isTech ? 0.2 : 0.15));
+        halo.addColorStop(1, rgba(rgb, 0));
+        g.fillStyle = halo;
+        g.fillRect(0, 0, size, size);
+
+        g.font = isTech
+          ? '700 24px "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace'
+          : 'bold 21px "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace';
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        g.fillStyle = rgba(rgb, 0.98);
+        g.fillText(glyph, r, r + 1);
+
+        g.fillStyle = isTech ? "rgba(225, 255, 240, 0.76)" : "rgba(235, 255, 244, 0.58)";
+        g.fillText(glyph, r, r + 1);
+        return c;
+      }
+
+      function makeFlareSprite(size, tintRgb) {
+        const c = createOffscreen(size);
+        const g = c.getContext("2d");
+        const r = size / 2;
+
+        const bloom = g.createRadialGradient(r, r, 0, r, r, r * 0.65);
+        bloom.addColorStop(0, "rgba(255, 255, 252, 0.96)");
+        bloom.addColorStop(0.24, rgba(tintRgb, 0.48));
+        bloom.addColorStop(1, rgba(tintRgb, 0));
+        g.fillStyle = bloom;
+        g.fillRect(0, 0, size, size);
+
+        g.save();
+        g.translate(r, r);
+        for (let i = 0; i < 2; i++) {
+          g.rotate((i * Math.PI) / 2);
+          const spike = g.createLinearGradient(-r, 0, r, 0);
+          spike.addColorStop(0, "rgba(255,255,255,0)");
+          spike.addColorStop(0.42, rgba(tintRgb, 0.5));
+          spike.addColorStop(0.5, "rgba(255,255,255,0.96)");
+          spike.addColorStop(0.58, rgba(tintRgb, 0.5));
+          spike.addColorStop(1, "rgba(255,255,255,0)");
+          g.fillStyle = spike;
+          g.beginPath();
+          g.moveTo(-r * 0.98, 0);
+          g.quadraticCurveTo(0, -size * 0.045, r * 0.98, 0);
+          g.quadraticCurveTo(0, size * 0.045, -r * 0.98, 0);
+          g.fill();
+        }
+        g.restore();
+        return c;
+      }
+
+      function makeOrnamentSprite(palette) {
+        const size = 64;
+        const c = createOffscreen(size);
+        const g = c.getContext("2d");
+        const cx = size / 2;
+        const cy = size / 2 + 2;
+        const R = 17;
+
+        const baseRgb = hexToRgb(palette.base);
+        const glow = g.createRadialGradient(cx, cy, R * 0.3, cx, cy, size * 0.48);
+        glow.addColorStop(0, rgba(baseRgb, 0.46));
+        glow.addColorStop(0.6, rgba(baseRgb, 0.14));
+        glow.addColorStop(1, rgba(baseRgb, 0));
+        g.fillStyle = glow;
+        g.fillRect(0, 0, size, size);
+
+        const capColor = themeKey === "tech" ? "#cbd5e1" : "#e6be63";
+        g.fillStyle = capColor;
+        g.fillRect(cx - 3.6, cy - R - 4.2, 7.2, 5.2);
+        g.strokeStyle = themeKey === "tech" ? "rgba(224,242,254,0.85)" : "rgba(255,246,200,0.85)";
+        g.lineWidth = 1.2;
+        g.beginPath();
+        g.arc(cx, cy - R - 5.2, 2.7, 0, Math.PI * 2);
+        g.stroke();
+
+        const sphere = g.createRadialGradient(cx - R * 0.36, cy - R * 0.36, R * 0.1, cx, cy, R);
+        sphere.addColorStop(0, palette.hi);
+        sphere.addColorStop(0.32, palette.base);
+        sphere.addColorStop(0.84, palette.dark);
+        sphere.addColorStop(1, palette.base);
+        g.fillStyle = sphere;
+        g.beginPath();
+        g.arc(cx, cy, R, 0, Math.PI * 2);
+        g.fill();
+
+        g.strokeStyle = rgba(hexToRgb(palette.hi), 0.38);
+        g.lineWidth = 1.2;
+        g.beginPath();
+        g.arc(cx, cy, R - 1.2, Math.PI * 0.12, Math.PI * 0.65);
+        g.stroke();
+
+        g.fillStyle = "rgba(255,255,255,0.88)";
+        g.beginPath();
+        g.ellipse(cx - R * 0.36, cy - R * 0.38, R * 0.24, R * 0.14, -Math.PI / 4, 0, Math.PI * 2);
+        g.fill();
+
+        g.fillStyle = "rgba(255,255,255,0.45)";
+        g.beginPath();
+        g.arc(cx - R * 0.16, cy - R * 0.56, R * 0.08, 0, Math.PI * 2);
+        g.fill();
+
+        return c;
+      }
+
+      function buildSprites() {
+        const isTech = themeKey === "tech";
+        const treeColors = theme.treeColors;
+
+        sprites.charAtlases = treeColors.map((color) =>
+          theme.charGlyphs.map((glyph) => makeCharSprite(glyph, color, isTech))
+        );
+
+        sprites.glowDots = treeColors.map((color) => {
+          const rgb = hexToRgb(color);
+          return makeRadialSprite(32, [
+            [0, "rgba(235,255,244,0.95)"],
+            [0.24, rgba(rgb, 0.92)],
+            [0.55, rgba(rgb, 0.25)],
+            [1, rgba(rgb, 0)]
+          ]);
+        });
+
+        sprites.trunkGlyphs = CONFIG.trunkGlyphs.map((g) => makeCharSprite(g, theme.trunkGlyphColor, isTech));
+        sprites.trunkGlow = makeRadialSprite(36, isTech
+          ? [
+              [0, "rgba(218,255,240,0.9)"],
+              [0.32, "rgba(38,196,146,0.7)"],
+              [0.68, "rgba(12,110,92,0.22)"],
+              [1, "rgba(8,60,55,0)"]
+            ]
+          : [
+              [0, "rgba(255,232,175,0.92)"],
+              [0.3, "rgba(217,128,42,0.72)"],
+              [0.65, "rgba(146,64,14,0.22)"],
+              [1, "rgba(120,53,15,0)"]
+            ]
+        );
+
+        sprites.garlandGlow = makeRadialSprite(40, [
+          [0, theme.garlandCore],
+          [0.22, theme.garlandMid],
+          [0.54, theme.garlandOuter],
+          [1, theme.garlandEdge]
+        ]);
+
+        sprites.garlandBead = makeRadialSprite(28, [
+          [0, theme.beadCore],
+          [0.35, theme.beadMid],
+          [0.72, theme.beadOuter],
+          [1, "rgba(0,0,0,0)"]
+        ]);
+
+        sprites.whiteFlare = makeFlareSprite(
+          64,
+          isTech ? [165, 240, 255] : [255, 232, 165]
+        );
+
+        sprites.lightGlows = theme.lightColors.map((color) => {
+          const rgb = hexToRgb(color);
+          return makeRadialSprite(42, [
+            [0, "rgba(255,255,252,1)"],
+            [0.22, rgba(rgb, 0.94)],
+            [0.54, rgba(rgb, 0.3)],
+            [1, rgba(rgb, 0)]
+          ]);
+        });
+
+        sprites.ornaments = theme.ornamentColors.map(makeOrnamentSprite);
+
+        sprites.snowFlake = makeRadialSprite(24, [
+          [0, "rgba(255,255,255,0.94)"],
+          [0.38, theme.snowTint],
+          [1, "rgba(0,0,0,0)"]
+        ]);
+
+        sprites.redGlow = makeRadialSprite(96, [
+          [0, "rgba(255,95,120,0.42)"],
+          [0.35, "rgba(220,28,58,0.24)"],
+          [0.7, "rgba(160,10,30,0.08)"],
+          [1, "rgba(120,0,20,0)"]
+        ]);
+
+        sprites.goldHalo = makeRadialSprite(96, [
+          [0, "rgba(255,246,196,0.58)"],
+          [0.32, "rgba(255,202,78,0.34)"],
+          [0.68, "rgba(218,148,26,0.1)"],
+          [1, "rgba(180,100,0,0)"]
+        ]);
+
+        sprites.cyanHalo = makeRadialSprite(40, [
+          [0, "rgba(224,247,255,0.95)"],
+          [0.35, "rgba(34,211,238,0.52)"],
+          [1, "rgba(14,116,144,0)"]
+        ]);
+      }
+
+      // Layered 3D evergreen silhouette radius
+      function getTreeRadius(t, angle) {
+        const taper = Math.pow(1 - t, 0.87);
+        const tierCount = 6.5;
+        const phase = (t * tierCount) % 1;
+        const skirt = 1 + 0.19 * Math.pow(1 - phase, 1.55) * (1 - 0.35 * t);
+        const lobes = 1 + 0.065 * Math.sin(angle * 7 + t * 14) + 0.04 * Math.cos(angle * 11 - t * 9);
+        return treeMaxRadius * taper * skirt * lobes;
+      }
+
+      // Scene data
+      let stars = [];
+      let shootingStar = null;
+      let nextShootTime = 3.6;
+      let snow = [];
+      let treeChars = [];
+      let treeParticles = [];
+      let trunkItems = [];
+      let garlandPoints = [];
+      let garlandSecondary = [];
+      let ornaments = [];
+      let lights = [];
+      let topperSparks = [];
+      let burstParticles = [];
+      let topperBurstTriggered = false;
+      let renderQueue = [];
+
+      function buildSceneData() {
+        const colorCount = sprites.charAtlases.length;
+
+        // 1. Background stars
+        stars = [];
+        for (let i = 0; i < STAR_COUNT; i++) {
+          const tintRoll = Math.random();
+          let color = "#ffffff";
+          if (tintRoll < theme.starWarmBias * 0.45) color = "#ffefc2";
+          else if (tintRoll > 0.72) color = themeKey === "tech" ? "#bae6fd" : "#dceeff";
+          stars.push({
+            nx: Math.random(),
+            ny: Math.random(),
+            size: Math.pow(Math.random(), 2.2) * 2.1 + 0.45,
+            baseAlpha: rand(0.26, 0.9),
+            twinkleSpeed: rand(0.8, 3.2),
+            twinklePhase: rand(0, Math.PI * 2),
+            depth: rand(0.2, 1.0),
+            color
+          });
+        }
+
+        // 2. Drifting snow / stardust
+        snow = [];
+        for (let i = 0; i < SNOW_COUNT; i++) {
+          snow.push({
+            nx: Math.random(),
+            ny: Math.random(),
+            size: rand(3, 9.5),
+            vy: rand(0.013, 0.042),
+            vx: rand(-0.008, 0.008),
+            swayAmp: rand(0.006, 0.018),
+            swayFreq: rand(0.6, 1.8),
+            phase: rand(0, Math.PI * 2),
+            alpha: rand(0.18, 0.58)
+          });
+        }
+
+        // 3. Glowing green characters forming the tree
+        treeChars = [];
+        for (let i = 0; i < CHAR_COUNT; i++) {
+          const u = Math.random();
+          const t = 1 - Math.pow(1 - u, 0.62);
+          const angle = Math.random() * Math.PI * 2;
+          const surfaceBias = Math.random() < 0.76 ? rand(0.84, 1.04) : rand(0.36, 0.84);
+          const droop = t < 0.92 ? -Math.pow(surfaceBias, 2) * 0.025 * (1 - t) : 0;
+
+          let colorIdx;
+          if (surfaceBias > 0.92 && Math.random() < 0.6) {
+            colorIdx = Math.min(colorCount - 1, Math.floor(rand(2, Math.min(4, colorCount))));
+          } else if (surfaceBias < 0.55 && colorCount > 4) {
+            colorIdx = 4;
+          } else {
+            colorIdx = Math.floor(Math.random() * colorCount);
+          }
+
+          treeChars.push({
+            kind: "char",
+            t: clamp(t + droop, 0, 1),
+            angle,
+            rNorm: surfaceBias,
+            colorIdx,
+            glyphIdx: Math.floor(Math.random() * theme.charGlyphs.length),
+            glyphChangeRate: Math.random() < theme.glyphSwapChance ? rand(0.45, 2.1) : 0,
+            nextGlyphSwap: rand(0.4, 3.6),
+            size: lerp(0.9, 0.56, t) * rand(0.76, 1.2) * theme.charScale,
+            alpha: rand(themeKey === "tech" ? 0.78 : 0.68, 1.0),
+            twinklePhase: rand(0, Math.PI * 2),
+            twinkleSpeed: rand(1.2, 3.8),
+            delay: t * (CONFIG.buildDuration * 0.62) + rand(0, 1.3),
+            travel: rand(1.4, 2.25),
+            startAngle: angle + rand(-3.6, 3.6),
+            startRadius: rand(1.3, 3.6),
+            startYOffset: rand(-0.35, 0.95),
+            swirlTurns: rand(0.9, 2.4) * (Math.random() < 0.5 ? 1 : -1)
+          });
+        }
+
+        // 4. Glowing green stardust particles
+        treeParticles = [];
+        for (let i = 0; i < PARTICLE_COUNT; i++) {
+          const u = Math.random();
+          const t = 1 - Math.pow(1 - u, 0.6);
+          const angle = Math.random() * Math.PI * 2;
+          const rNorm = Math.random() < 0.66 ? rand(0.82, 1.09) : rand(0.18, 0.82);
+
+          treeParticles.push({
+            kind: "dot",
+            t,
+            angle,
+            rNorm,
+            colorIdx: Math.floor(Math.random() * colorCount),
+            size: rand(0.45, 1.32) * lerp(1.05, 0.72, t),
+            alpha: rand(0.45, 0.94),
+            twinklePhase: rand(0, Math.PI * 2),
+            twinkleSpeed: rand(1.8, 5.0),
+            delay: t * (CONFIG.buildDuration * 0.65) + rand(0, 1.45),
+            travel: rand(1.3, 2.15),
+            startAngle: angle + rand(-4.2, 4.2),
+            startRadius: rand(1.1, 3.8),
+            startYOffset: rand(-0.4, 1.15),
+            swirlTurns: rand(0.8, 2.5) * (Math.random() < 0.5 ? 1 : -1)
+          });
+        }
+
+        // 5. Glowing trunk
+        trunkItems = [];
+        for (let i = 0; i < TRUNK_COUNT; i++) {
+          const ty = Math.random();
+          const angle = Math.random() * Math.PI * 2;
+          const rNorm = Math.random() < 0.7 ? rand(0.82, 1.04) : rand(0.25, 0.82);
+          const isChar = Math.random() < 0.58;
+          trunkItems.push({
+            kind: isChar ? "trunkChar" : "trunkDot",
+            ty,
+            angle,
+            rNorm,
+            glyphIdx: Math.floor(Math.random() * CONFIG.trunkGlyphs.length),
+            size: isChar ? rand(0.68, 1.04) : rand(0.55, 1.2),
+            alpha: rand(0.58, 0.96),
+            twinklePhase: rand(0, Math.PI * 2),
+            twinkleSpeed: rand(1.4, 3.5),
+            delay: rand(0, 1.35),
+            travel: rand(1.1, 1.85),
+            startRadius: rand(1.6, 4.0),
+            startYOffset: rand(-0.5, 0.6)
+          });
+        }
+
+        // 6. Double-strand spiral garland
+        garlandPoints = [];
+        garlandSecondary = [];
+        const turns = 5.2;
+        for (let i = 0; i < GARLAND_POINTS; i++) {
+          const p = i / (GARLAND_POINTS - 1);
+          const t = lerp(0.055, 0.935, p);
+          const angle = p * turns * Math.PI * 2;
+          const sag = Math.sin(p * turns * Math.PI * 6) * 0.008;
+          garlandPoints.push({
+            kind: "garland",
+            p,
+            t: clamp(t + sag, 0.02, 0.97),
+            angle,
+            rFactor: 1.08,
+            size: lerp(1.06, 0.62, p),
+            twinklePhase: p * 28 + rand(0, 1.5),
+            isBead: i % 3 === 0
+          });
+
+          if (i % 2 === 0) {
+            garlandSecondary.push({
+              kind: "garlandSub",
+              p,
+              t: clamp(t + sag + 0.015, 0.02, 0.98),
+              angle: angle + 0.16,
+              rFactor: 1.11,
+              size: lerp(0.66, 0.42, p),
+              twinklePhase: p * 35 + rand(0, 2)
+            });
+          }
+        }
+
+        // 7. Glossy ornaments
+        ornaments = [];
+        const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+        for (let i = 0; i < ORNAMENT_COUNT; i++) {
+          const p = i / ORNAMENT_COUNT;
+          const t = lerp(0.06, 0.87, Math.pow(p, 0.82));
+          const angle = i * goldenAngle * 1.15 + rand(-0.18, 0.18);
+          ornaments.push({
+            kind: "ornament",
+            t,
+            angle,
+            rFactor: rand(0.95, 1.06),
+            paletteIdx: i % sprites.ornaments.length,
+            size: lerp(1.06, 0.64, t) * rand(0.86, 1.1),
+            delay: p * CONFIG.ornamentDuration * 0.82 + rand(0, 0.32),
+            phase: rand(0, Math.PI * 2)
+          });
+        }
+
+        // 8. Twinkling lights
+        lights = [];
+        for (let i = 0; i < LIGHT_COUNT; i++) {
+          const p = i / LIGHT_COUNT;
+          const t = lerp(0.04, 0.94, Math.pow(p, 0.85));
+          const angle = i * goldenAngle * 2.3 + rand(-0.22, 0.22);
+          lights.push({
+            kind: "light",
+            t,
+            angle,
+            rFactor: rand(0.97, 1.09),
+            colorIdx: i % sprites.lightGlows.length,
+            size: lerp(1.08, 0.68, t) * rand(0.84, 1.18),
+            speed: rand(2.1, 5.2),
+            phase: rand(0, Math.PI * 2),
+            delay: p * CONFIG.lightsDuration * 0.78 + rand(0, 0.35)
+          });
+        }
+
+        // 9. Orbiting sparkles around the topper (bow or star)
+        topperSparks = [];
+        for (let i = 0; i < TOPPER_SPARK_COUNT; i++) {
+          topperSparks.push({
+            angle: rand(0, Math.PI * 2),
+            rx: rand(0.45, 1.85),
+            ry: rand(0.35, 1.35),
+            yOff: rand(-0.9, 0.9),
+            speed: rand(0.5, 1.4) * (Math.random() < 0.5 ? 1 : -1),
+            phase: rand(0, Math.PI * 2),
+            size: rand(0.35, 0.95),
+            primary: Math.random() < 0.72
+          });
+        }
+
+        const totalDepthItems =
+          treeChars.length +
+          treeParticles.length +
+          trunkItems.length +
+          garlandPoints.length +
+          garlandSecondary.length +
+          ornaments.length +
+          lights.length;
+        renderQueue = new Array(totalDepthItems);
+        for (let i = 0; i < totalDepthItems; i++) {
+          renderQueue[i] = { x: 0, y: 0, z: 0, scale: 1, alpha: 0, size: 1, ref: null, extra: 0 };
+        }
+      }
+
+      // Compute responsive 9:16 layout with generous room for personalized multi-line greeting
+      function resize() {
+        viewW = window.innerWidth;
+        viewH = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        canvas.width = Math.max(1, Math.floor(viewW * dpr));
+        canvas.height = Math.max(1, Math.floor(viewH * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        if (viewW / viewH > 9 / 16) {
+          stageH = viewH;
+          stageW = viewH * (9 / 16);
+        } else {
+          stageW = viewW;
+          stageH = viewW * (16 / 9);
+          if (stageH > viewH) {
+            stageH = viewH;
+            stageW = viewH * (9 / 16);
+          }
+        }
+
+        centerX = viewW / 2;
+        const stageTop = (viewH - stageH) / 2;
+
+        // Vertical proportions tailored for mobile 9:16 with bespoke card footer
+        treeHeight = stageH * 0.495;
+        treeMaxRadius = stageW * 0.355;
+        trunkHeight = stageH * 0.068;
+        trunkRadius = stageW * 0.042;
+        baseY = stageTop + stageH * 0.65;
+        perspectiveScale = stageW / 400;
+
+        // Keep DOM greeting anchored precisely below the trunk glow pool
+        const greetingTop = Math.min(
+          baseY + trunkHeight + stageH * 0.036,
+          viewH - (theme.arabic ? 168 : 136)
+        );
+        greetingEl.style.top = `${Math.round(greetingTop)}px`;
+        greetingEl.style.width = `${Math.round(Math.min(viewW * 0.92, Math.max(stageW * 0.95, 340)))}px`;
+      }
+
+      function project(rx, yWorld, rz) {
+        const zFactor = CONFIG.fov / (CONFIG.fov + rz);
+        return {
+          x: centerX + rx * zFactor,
+          y: baseY - yWorld * zFactor,
+          z: rz,
+          scale: zFactor
+        };
+      }
+
+      let animTime = 0;
+      let rotationAngle = 0;
+      let userVel = 0;
+      let lastPointerX = 0;
+      let isDragging = false;
+      let lastTapTime = 0;
+      let lastFrameTime = performance.now();
+      let isPaused = false;
+      let greetingShown = false;
+
+      function resetAnimation() {
+        animTime = 0;
+        userVel = 0;
+        burstParticles = [];
+        topperBurstTriggered = false;
+        greetingShown = false;
+        greetingEl.classList.remove("visible");
+        replayBtn.classList.remove("visible");
+      }
+
+      function spawnTopperBurst(tx, ty) {
+        const useCyan = themeKey === "tech";
+        for (let i = 0; i < 40; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = rand(28, 120) * perspectiveScale;
+          burstParticles.push({
+            x: tx,
+            y: ty,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 20 * perspectiveScale,
+            life: 0,
+            maxLife: rand(0.9, 1.75),
+            size: rand(10, 24) * perspectiveScale,
+            sprite: Math.random() < 0.68
+              ? sprites.goldHalo
+              : (useCyan ? sprites.cyanHalo : sprites.redGlow)
+          });
+        }
+      }
+
+      function drawBackground(time, dt) {
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        // Soft theme-tuned atmosphere centered behind the tree
+        const aura = ctx.createRadialGradient(
+          centerX,
+          baseY - treeHeight * 0.44,
+          treeMaxRadius * 0.08,
+          centerX,
+          baseY - treeHeight * 0.36,
+          stageH * 0.54
+        );
+        aura.addColorStop(0, theme.auraInner);
+        aura.addColorStop(0.46, theme.auraMid);
+        aura.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = aura;
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        // Subtle delicate starfield parallax
+        const parallaxX = Math.sin(rotationAngle * 0.5) * 14;
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          const tw = 0.5 + 0.5 * Math.sin(time * s.twinkleSpeed + s.twinklePhase);
+          const alpha = s.baseAlpha * (0.38 + 0.62 * tw);
+          let sx = s.nx * viewW + parallaxX * s.depth;
+          if (sx < 0) sx += viewW;
+          else if (sx > viewW) sx -= viewW;
+          const sy = s.ny * viewH;
+
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = s.color;
+          ctx.beginPath();
+          ctx.arc(sx, sy, s.size, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (s.size > 1.75 && tw > 0.72) {
+            ctx.globalAlpha = alpha * 0.52;
+            const len = s.size * 3.0;
+            ctx.fillRect(sx - len, sy - 0.4, len * 2, 0.8);
+            ctx.fillRect(sx - 0.4, sy - len, 0.8, len * 2);
+          }
+        }
+        ctx.globalAlpha = 1;
+
+        // Occasional serene shooting star (delta-time driven)
+        if (!shootingStar && time > nextShootTime) {
+          const goRight = Math.random() < 0.6;
+          shootingStar = {
+            x: goRight ? rand(viewW * 0.05, viewW * 0.45) : rand(viewW * 0.55, viewW * 0.95),
+            y: rand(viewH * 0.04, viewH * 0.22),
+            vx: (goRight ? 1 : -1) * rand(210, 330),
+            vy: rand(70, 125),
+            life: 0,
+            maxLife: rand(0.95, 1.35)
+          };
+          nextShootTime = time + rand(6.8, 12.5);
+        }
+
+        if (shootingStar) {
+          shootingStar.life += dt;
+          const lp = shootingStar.life / shootingStar.maxLife;
+          if (lp >= 1) {
+            shootingStar = null;
+          } else {
+            const x1 = shootingStar.x + shootingStar.vx * shootingStar.life;
+            const y1 = shootingStar.y + shootingStar.vy * shootingStar.life;
+            const tail = 56 * (1 - lp * 0.35);
+            const norm = Math.hypot(shootingStar.vx, shootingStar.vy) || 1;
+            const x0 = x1 - (shootingStar.vx / norm) * tail;
+            const y0 = y1 - (shootingStar.vy / norm) * tail;
+            const fade = Math.sin(lp * Math.PI);
+            const grad = ctx.createLinearGradient(x0, y0, x1, y1);
+            grad.addColorStop(0, "rgba(255,255,255,0)");
+            grad.addColorStop(1, themeKey === "tech"
+              ? `rgba(186,242,255,${0.75 * fade})`
+              : `rgba(255,246,218,${0.75 * fade})`
+            );
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(x0, y0);
+            ctx.lineTo(x1, y1);
+            ctx.stroke();
+          }
+        }
+      }
+
+      function drawFloorGlow(appear) {
+        if (appear <= 0.01) return;
+        const gy = baseY + trunkHeight + 4 * perspectiveScale;
+        ctx.save();
+        ctx.translate(centerX, gy);
+        ctx.scale(1, 0.24);
+        const rad = treeMaxRadius * 1.18;
+        const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, rad);
+        grad.addColorStop(0, theme.floorCore.replace(/[\d.]+\)$/, (0.32 * appear).toFixed(3) + ")"));
+        grad.addColorStop(0.32, theme.floorMid.replace(/[\d.]+\)$/, (0.22 * appear).toFixed(3) + ")"));
+        grad.addColorStop(0.66, theme.floorOuter.replace(/[\d.]+\)$/, (0.09 * appear).toFixed(3) + ")"));
+        grad.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, rad, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawOrbitSparks(x, y, s, progress, time, frontPass, altSprite) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.globalCompositeOperation = "lighter";
+        for (let i = 0; i < topperSparks.length; i++) {
+          const sp = topperSparks[i];
+          const a = sp.angle + time * sp.speed;
+          const isFront = Math.sin(a) >= 0;
+          if (isFront !== frontPass) continue;
+          const sx = Math.cos(a) * sp.rx * 31 * s;
+          const sy = (sp.yOff * 21 + Math.sin(time * 2 + sp.phase) * 4) * s;
+          const tw = 0.35 + 0.65 * Math.sin(time * (frontPass ? 4.4 : 4.0) + sp.phase);
+          const sz = sp.size * (frontPass ? 20 : 17) * s * clamp(tw, 0.2, 1);
+          ctx.globalAlpha = clamp(progress * tw * (frontPass ? 0.9 : 0.78), 0, 0.95);
+          ctx.drawImage(sp.primary ? sprites.goldHalo : altSprite, sx - sz / 2, sy - sz / 2, sz, sz);
+        }
+        ctx.restore();
+      }
+
+      // Sculptural glossy red satin bow (Warm theme topper)
+      function drawRedBow(progress, time) {
+        if (progress <= 0.001) return;
+        const apex = project(0, treeHeight + 3 * perspectiveScale, 0);
+        const bx = apex.x;
+        const by = apex.y - 4 * perspectiveScale;
+        const scalePop = progress < 1 ? easeOutBack(clamp(progress * 1.05, 0, 1)) : 1;
+        const bowScale = perspectiveScale * clamp(scalePop, 0, 1.12);
+        const yawCos = 0.78 + 0.22 * Math.abs(Math.cos(rotationAngle));
+        const sway = Math.sin(time * 1.55) * 0.045;
+        const breathe = 1 + Math.sin(time * 2.1) * 0.018;
+
+        if (!topperBurstTriggered && progress >= 0.42) {
+          topperBurstTriggered = true;
+          spawnTopperBurst(bx, by);
+        }
+
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.globalCompositeOperation = "lighter";
+        const haloSize = 112 * bowScale * (0.9 + 0.1 * Math.sin(time * 2.2));
+        ctx.globalAlpha = clamp(progress * 1.2, 0, 0.92);
+        ctx.drawImage(sprites.redGlow, -haloSize, -haloSize, haloSize * 2, haloSize * 2);
+        const goldSize = 48 * bowScale;
+        ctx.globalAlpha = clamp(progress * 0.78, 0, 0.68);
+        ctx.drawImage(sprites.goldHalo, -goldSize, -goldSize, goldSize * 2, goldSize * 2);
+        ctx.restore();
+
+        drawOrbitSparks(bx, by, bowScale, progress, time, false, sprites.redGlow);
+
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.globalAlpha = clamp(progress * 1.4, 0, 1);
+        ctx.rotate(sway);
+        ctx.scale(bowScale * yawCos * breathe, bowScale * breathe);
+
+        function drawTail(side) {
+          const flutter = Math.sin(time * 2.0 + side * 0.7) * 2.6;
+          ctx.save();
+          ctx.scale(side, 1);
+          const tailGrad = ctx.createLinearGradient(0, 2, 26, 48);
+          tailGrad.addColorStop(0, "#880b1f");
+          tailGrad.addColorStop(0.35, "#d81b3d");
+          tailGrad.addColorStop(0.75, "#f02c4d");
+          tailGrad.addColorStop(1, "#7f091d");
+
+          ctx.beginPath();
+          ctx.moveTo(2, 2);
+          ctx.bezierCurveTo(10, 18, 22 + flutter, 30, 30 + flutter, 48);
+          ctx.lineTo(20 + flutter * 0.9, 41);
+          ctx.lineTo(13 + flutter * 0.7, 51);
+          ctx.bezierCurveTo(10 + flutter * 0.5, 34, 4, 18, -2, 4);
+          ctx.closePath();
+          ctx.fillStyle = tailGrad;
+          ctx.fill();
+
+          ctx.strokeStyle = "rgba(255, 195, 205, 0.34)";
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.moveTo(4, 9);
+          ctx.bezierCurveTo(12, 22, 18 + flutter * 0.65, 33, 22 + flutter * 0.85, 42);
+          ctx.stroke();
+
+          ctx.strokeStyle = "rgba(255, 218, 128, 0.58)";
+          ctx.lineWidth = 1.1;
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        function drawLoop(side) {
+          ctx.save();
+          ctx.scale(side, 1);
+          const outerGrad = ctx.createLinearGradient(0, -28, 44, 16);
+          outerGrad.addColorStop(0, "#7a091b");
+          outerGrad.addColorStop(0.28, "#d91437");
+          outerGrad.addColorStop(0.54, "#ff3b5c");
+          outerGrad.addColorStop(0.84, "#b80d2d");
+          outerGrad.addColorStop(1, "#6b0618");
+
+          ctx.beginPath();
+          ctx.moveTo(0, -2);
+          ctx.bezierCurveTo(10, -26, 36, -34, 43, -14);
+          ctx.bezierCurveTo(49, 2, 34, 21, 8, 12);
+          ctx.bezierCurveTo(4, 10, 1, 6, 0, 2);
+          ctx.closePath();
+          ctx.fillStyle = outerGrad;
+          ctx.fill();
+
+          ctx.strokeStyle = "rgba(255, 222, 136, 0.62)";
+          ctx.lineWidth = 1.25;
+          ctx.stroke();
+
+          const innerGrad = ctx.createLinearGradient(6, -12, 34, 4);
+          innerGrad.addColorStop(0, "#3b020b");
+          innerGrad.addColorStop(0.55, "#680515");
+          innerGrad.addColorStop(1, "#9b0e26");
+
+          ctx.beginPath();
+          ctx.moveTo(7, -1);
+          ctx.bezierCurveTo(14, -14, 30, -17, 33, -7);
+          ctx.bezierCurveTo(36, 1, 24, 9, 9, 4);
+          ctx.closePath();
+          ctx.fillStyle = innerGrad;
+          ctx.fill();
+
+          const shineGrad = ctx.createLinearGradient(8, -22, 38, -10);
+          shineGrad.addColorStop(0, "rgba(255, 215, 225, 0)");
+          shineGrad.addColorStop(0.5, "rgba(255, 220, 228, 0.58)");
+          shineGrad.addColorStop(1, "rgba(255, 215, 225, 0)");
+          ctx.strokeStyle = shineGrad;
+          ctx.lineWidth = 3.2;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(9, -14);
+          ctx.bezierCurveTo(18, -25, 34, -25, 38, -13);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        drawTail(-1);
+        drawTail(1);
+        drawLoop(-1);
+        drawLoop(1);
+
+        const knotGrad = ctx.createRadialGradient(-3, -4, 1.5, 0, 0, 12.5);
+        knotGrad.addColorStop(0, "#ff6b85");
+        knotGrad.addColorStop(0.45, "#df173b");
+        knotGrad.addColorStop(0.88, "#7b071b");
+        knotGrad.addColorStop(1, "#4f0210");
+        ctx.beginPath();
+        ctx.roundRect(-8.5, -8.5, 17, 17, 6.2);
+        ctx.fillStyle = knotGrad;
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255, 222, 136, 0.65)";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(255, 232, 236, 0.52)";
+        ctx.beginPath();
+        ctx.ellipse(-2.5, -3.5, 3.6, 2.0, -0.45, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.globalCompositeOperation = "lighter";
+        const glint = 18 * (0.7 + 0.3 * Math.sin(time * 3.8));
+        ctx.globalAlpha = clamp(progress * 0.9, 0, 0.95);
+        ctx.drawImage(sprites.whiteFlare, -3 - glint / 2, -5 - glint / 2, glint, glint);
+        ctx.restore();
+
+        drawOrbitSparks(bx, by, bowScale, progress, time, true, sprites.redGlow);
+      }
+
+      // Sculptural faceted 3D glowing golden star (Tech theme topper)
+      function drawGoldenStar(progress, time) {
+        if (progress <= 0.001) return;
+        const apex = project(0, treeHeight + 4 * perspectiveScale, 0);
+        const sx = apex.x;
+        const sy = apex.y - 8 * perspectiveScale;
+        const scalePop = progress < 1 ? easeOutBack(clamp(progress * 1.05, 0, 1)) : 1;
+        const starScale = perspectiveScale * clamp(scalePop, 0, 1.12);
+        const yawCos = 0.72 + 0.28 * Math.abs(Math.cos(rotationAngle * 1.2));
+        const breathe = 1 + Math.sin(time * 2.4) * 0.04;
+        const gentleTilt = Math.sin(time * 1.4) * 0.05;
+
+        if (!topperBurstTriggered && progress >= 0.42) {
+          topperBurstTriggered = true;
+          spawnTopperBurst(sx, sy);
+        }
+
+        // Radiant warm gold aura behind star (contrasts cleanly with blue/cyan tech lights)
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.globalCompositeOperation = "lighter";
+        const haloSize = 104 * starScale * (0.92 + 0.08 * Math.sin(time * 2.6));
+        ctx.globalAlpha = clamp(progress * 1.2, 0, 0.95);
+        ctx.drawImage(sprites.goldHalo, -haloSize, -haloSize, haloSize * 2, haloSize * 2);
+        const raySize = 68 * starScale;
+        ctx.globalAlpha = clamp(progress * 0.65, 0, 0.68);
+        ctx.drawImage(sprites.whiteFlare, -raySize / 2, -raySize / 2, raySize, raySize);
+        ctx.restore();
+
+        drawOrbitSparks(sx, sy, starScale, progress, time, false, sprites.cyanHalo);
+
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.globalAlpha = clamp(progress * 1.4, 0, 1);
+        ctx.rotate(gentleTilt);
+        ctx.scale(starScale * yawCos * breathe, starScale * breathe);
+
+        const outerR = 30;
+        const innerR = 12;
+        const points = 5;
+
+        // Faceted 3D bevel rendering (10 triangular faces alternating bright/warm amber)
+        for (let i = 0; i < points * 2; i++) {
+          const a0 = (i * Math.PI) / points - Math.PI / 2;
+          const a1 = ((i + 1) * Math.PI) / points - Math.PI / 2;
+          const r0 = i % 2 === 0 ? outerR : innerR;
+          const r1 = i % 2 === 0 ? innerR : outerR;
+
+          const x0 = Math.cos(a0) * r0;
+          const y0 = Math.sin(a0) * r0;
+          const x1 = Math.cos(a1) * r1;
+          const y1 = Math.sin(a1) * r1;
+
+          const isLitFacet = i % 2 === 0;
+          const facetGrad = ctx.createLinearGradient(0, 0, (x0 + x1) * 0.6, (y0 + y1) * 0.6);
+          if (isLitFacet) {
+            facetGrad.addColorStop(0, "#fffbe0");
+            facetGrad.addColorStop(0.45, "#ffd452");
+            facetGrad.addColorStop(1, "#e59a16");
+          } else {
+            facetGrad.addColorStop(0, "#ffe48a");
+            facetGrad.addColorStop(0.55, "#d88a12");
+            facetGrad.addColorStop(1, "#8d5005");
+          }
+
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(x0, y0);
+          ctx.lineTo(x1, y1);
+          ctx.closePath();
+          ctx.fillStyle = facetGrad;
+          ctx.fill();
+        }
+
+        // Crisp luminous outer gold edge stroke
+        ctx.beginPath();
+        for (let i = 0; i < points * 2; i++) {
+          const a = (i * Math.PI) / points - Math.PI / 2;
+          const r = i % 2 === 0 ? outerR : innerR;
+          const px = Math.cos(a) * r;
+          const py = Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.strokeStyle = "rgba(255, 248, 200, 0.78)";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // Sparkling center core glint
+        ctx.globalCompositeOperation = "lighter";
+        const glint = 28 * (0.72 + 0.28 * Math.sin(time * 4.2));
+        ctx.globalAlpha = clamp(progress * 0.92, 0, 0.95);
+        ctx.drawImage(sprites.whiteFlare, -glint / 2, -glint / 2, glint, glint);
+        ctx.restore();
+
+        drawOrbitSparks(sx, sy, starScale, progress, time, true, sprites.cyanHalo);
+      }
+
+      function drawGarlandRibbon(garlandProgress, frontPass) {
+        if (garlandProgress <= 0.01) return;
+        const maxIdx = Math.floor(garlandProgress * (garlandPoints.length - 1));
+        if (maxIdx < 1) return;
+
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        ctx.lineCap = "round";
+
+        for (let i = 1; i <= maxIdx; i++) {
+          const p0 = garlandPoints[i - 1];
+          const p1 = garlandPoints[i];
+          const a0 = p0.angle + rotationAngle;
+          const a1 = p1.angle + rotationAngle;
+          const r0 = getTreeRadius(p0.t, p0.angle) * p0.rFactor;
+          const r1 = getTreeRadius(p1.t, p1.angle) * p1.rFactor;
+          const z0 = Math.sin(a0) * r0;
+          const z1 = Math.sin(a1) * r1;
+          const isFront = (z0 + z1) * 0.5 >= 0;
+          if (isFront !== frontPass) continue;
+
+          const s0 = project(Math.cos(a0) * r0, p0.t * treeHeight, z0);
+          const s1 = project(Math.cos(a1) * r1, p1.t * treeHeight, z1);
+          const depthFactor = isFront ? 1.0 : 0.34;
+          const fadeTip = clamp((maxIdx - i) / 8 + 0.35, 0, 1);
+
+          ctx.strokeStyle = `${theme.garlandRibbon}${(0.42 * depthFactor * fadeTip).toFixed(3)})`;
+          ctx.lineWidth = (isFront ? 2.3 : 1.25) * s0.scale * perspectiveScale * lerp(1.05, 0.6, p1.p);
+          ctx.beginPath();
+          ctx.moveTo(s0.x, s0.y);
+          ctx.lineTo(s1.x, s1.y);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawSnow(dt, time) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        for (let i = 0; i < snow.length; i++) {
+          const m = snow[i];
+          m.ny += m.vy * dt;
+          m.nx += (m.vx + Math.sin(time * m.swayFreq + m.phase) * m.swayAmp) * dt;
+          if (m.ny > 1.04) {
+            m.ny = -0.04;
+            m.nx = Math.random();
+          }
+          if (m.nx < -0.03) m.nx = 1.03;
+          else if (m.nx > 1.03) m.nx = -0.03;
+
+          const sx = m.nx * viewW;
+          const sy = m.ny * viewH;
+          const sz = m.size * perspectiveScale;
+          ctx.globalAlpha = m.alpha * (0.65 + 0.35 * Math.sin(time * 1.9 + m.phase));
+          ctx.drawImage(sprites.snowFlake, sx - sz / 2, sy - sz / 2, sz, sz);
+        }
+        ctx.restore();
+      }
+
+      function drawBursts(dt) {
+        if (burstParticles.length === 0) return;
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        for (let i = burstParticles.length - 1; i >= 0; i--) {
+          const p = burstParticles[i];
+          p.life += dt;
+          if (p.life >= p.maxLife) {
+            burstParticles.splice(i, 1);
+            continue;
+          }
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 65 * perspectiveScale * dt;
+          p.vx *= 0.97;
+          const alpha = 1 - p.life / p.maxLife;
+          const sz = p.size * (0.45 + 0.55 * alpha);
+          ctx.globalAlpha = alpha * 0.95;
+          ctx.drawImage(p.sprite, p.x - sz / 2, p.y - sz / 2, sz, sz);
+        }
+        ctx.restore();
+      }
+
+      function frame(now) {
+        if (isPaused) {
+          lastFrameTime = now;
+          requestAnimationFrame(frame);
+          return;
+        }
+
+        const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
+        lastFrameTime = now;
+        animTime += dt;
+
+        if (!isDragging) {
+          userVel *= Math.pow(0.06, dt);
+          rotationAngle += (CONFIG.autoRotateSpeed + userVel) * dt;
+        }
+
+        drawBackground(animTime, dt);
+
+        const treeAppear = clamp((animTime - CONFIG.buildStart) / 3.5, 0, 1);
+        drawFloorGlow(easeOutCubic(treeAppear));
+
+        const garlandProgress = clamp((animTime - CONFIG.garlandStart) / CONFIG.garlandDuration, 0, 1);
+        const garlandEased = easeInOutCubic(garlandProgress);
+        drawGarlandRibbon(garlandEased, false);
+
+        let qLen = 0;
+        const rot = rotationAngle;
+
+        for (let i = 0; i < treeChars.length; i++) {
+          const item = treeChars[i];
+          const localT = clamp((animTime - CONFIG.buildStart - item.delay) / item.travel, 0, 1);
+          if (localT <= 0) continue;
+          const e = easeOutCubic(localT);
+
+          if (item.glyphChangeRate > 0 && animTime > item.nextGlyphSwap) {
+            item.glyphIdx = (item.glyphIdx + 1) % theme.charGlyphs.length;
+            item.nextGlyphSwap = animTime + item.glyphChangeRate;
+          }
+
+          const finalR = getTreeRadius(item.t, item.angle) * item.rNorm;
+          const curR = lerp(finalR * item.startRadius + 45 * perspectiveScale, finalR, e);
+          const curAngle = lerp(item.startAngle, item.angle, e) + (1 - e) * item.swirlTurns + rot;
+          const curY = (item.t + (1 - e) * item.startYOffset) * treeHeight;
+
+          const p = project(Math.cos(curAngle) * curR, curY, Math.sin(curAngle) * curR);
+          const tw = 0.72 + 0.28 * Math.sin(animTime * item.twinkleSpeed + item.twinklePhase);
+          const depthDim = clamp(lerp(0.36, 1.0, (p.z / (treeMaxRadius + 1) + 1) * 0.5), 0.34, 1.0);
+
+          const slot = renderQueue[qLen++];
+          slot.x = p.x;
+          slot.y = p.y;
+          slot.z = p.z;
+          slot.scale = p.scale;
+          slot.alpha = item.alpha * e * tw * depthDim;
+          slot.size = item.size * p.scale * perspectiveScale * 17.5;
+          slot.ref = item;
+          slot.extra = 0;
+        }
+
+        for (let i = 0; i < treeParticles.length; i++) {
+          const item = treeParticles[i];
+          const localT = clamp((animTime - CONFIG.buildStart - item.delay) / item.travel, 0, 1);
+          if (localT <= 0) continue;
+          const e = easeOutCubic(localT);
+
+          const finalR = getTreeRadius(item.t, item.angle) * item.rNorm;
+          const curR = lerp(finalR * item.startRadius + 60 * perspectiveScale, finalR, e);
+          const curAngle = lerp(item.startAngle, item.angle, e) + (1 - e) * item.swirlTurns + rot;
+          const curY = (item.t + (1 - e) * item.startYOffset) * treeHeight;
+
+          const p = project(Math.cos(curAngle) * curR, curY, Math.sin(curAngle) * curR);
+          const tw = 0.55 + 0.45 * Math.sin(animTime * item.twinkleSpeed + item.twinklePhase);
+          const depthDim = clamp(lerp(0.32, 1.0, (p.z / (treeMaxRadius + 1) + 1) * 0.5), 0.32, 1.0);
+
+          const slot = renderQueue[qLen++];
+          slot.x = p.x;
+          slot.y = p.y;
+          slot.z = p.z;
+          slot.scale = p.scale;
+          slot.alpha = item.alpha * e * tw * depthDim;
+          slot.size = item.size * p.scale * perspectiveScale * 12.2;
+          slot.ref = item;
+          slot.extra = 0;
+        }
+
+        for (let i = 0; i < trunkItems.length; i++) {
+          const item = trunkItems[i];
+          const localT = clamp((animTime - CONFIG.buildStart - item.delay) / item.travel, 0, 1);
+          if (localT <= 0) continue;
+          const e = easeOutCubic(localT);
+
+          const finalR = trunkRadius * item.rNorm * lerp(1.18, 0.92, item.ty);
+          const curR = lerp(finalR * item.startRadius + 30 * perspectiveScale, finalR, e);
+          const curAngle = item.angle + (1 - e) * 2.2 + rot;
+          const curY = lerp(-trunkHeight, 6 * perspectiveScale, item.ty) + (1 - e) * item.startYOffset * trunkHeight;
+
+          const p = project(Math.cos(curAngle) * curR, curY, Math.sin(curAngle) * curR);
+          const tw = 0.72 + 0.28 * Math.sin(animTime * item.twinkleSpeed + item.twinklePhase);
+          const depthDim = p.z >= 0 ? 1.0 : 0.48;
+
+          const slot = renderQueue[qLen++];
+          slot.x = p.x;
+          slot.y = p.y;
+          slot.z = p.z;
+          slot.scale = p.scale;
+          slot.alpha = item.alpha * e * tw * depthDim;
+          slot.size = item.size * p.scale * perspectiveScale * (item.kind === "trunkChar" ? 15.2 : 13.0);
+          slot.ref = item;
+          slot.extra = 0;
+        }
+
+        if (garlandEased > 0) {
+          for (let i = 0; i < garlandPoints.length; i++) {
+            const g = garlandPoints[i];
+            if (g.p > garlandEased) break;
+            const r = getTreeRadius(g.t, g.angle) * g.rFactor;
+            const a = g.angle + rot;
+            const p = project(Math.cos(a) * r, g.t * treeHeight, Math.sin(a) * r);
+            const depthDim = p.z >= 0 ? 1.0 : 0.34;
+            const tw = 0.72 + 0.28 * Math.sin(animTime * 4.2 + g.twinklePhase);
+            const headGlow = clamp(1 - (garlandEased - g.p) * 18, 0, 1);
+
+            const slot = renderQueue[qLen++];
+            slot.x = p.x;
+            slot.y = p.y;
+            slot.z = p.z;
+            slot.scale = p.scale;
+            slot.alpha = clamp((0.88 * tw + headGlow * 0.5) * depthDim, 0, 1);
+            slot.size = (g.isBead ? 18.5 : 12.5) * g.size * p.scale * perspectiveScale * (1 + headGlow * 0.85);
+            slot.ref = g;
+            slot.extra = headGlow;
+          }
+
+          for (let i = 0; i < garlandSecondary.length; i++) {
+            const g = garlandSecondary[i];
+            if (g.p > garlandEased) break;
+            const r = getTreeRadius(g.t, g.angle) * g.rFactor;
+            const a = g.angle + rot;
+            const p = project(Math.cos(a) * r, g.t * treeHeight, Math.sin(a) * r);
+            const depthDim = p.z >= 0 ? 0.85 : 0.26;
+            const tw = 0.55 + 0.45 * Math.sin(animTime * 5.0 + g.twinklePhase);
+
+            const slot = renderQueue[qLen++];
+            slot.x = p.x;
+            slot.y = p.y;
+            slot.z = p.z;
+            slot.scale = p.scale;
+            slot.alpha = 0.76 * tw * depthDim;
+            slot.size = 10.5 * g.size * p.scale * perspectiveScale;
+            slot.ref = g;
+            slot.extra = 0;
+          }
+        }
+
+        if (animTime > CONFIG.ornamentStart) {
+          for (let i = 0; i < ornaments.length; i++) {
+            const o = ornaments[i];
+            const lp = clamp((animTime - CONFIG.ornamentStart - o.delay) / 0.75, 0, 1);
+            if (lp <= 0) continue;
+            const pop = lp < 1 ? easeOutBack(lp) : 1;
+            const r = getTreeRadius(o.t, o.angle) * o.rFactor;
+            const a = o.angle + rot;
+            const p = project(Math.cos(a) * r, o.t * treeHeight, Math.sin(a) * r);
+            const depthDim = p.z >= 0 ? 1.0 : 0.46;
+
+            const slot = renderQueue[qLen++];
+            slot.x = p.x;
+            slot.y = p.y;
+            slot.z = p.z;
+            slot.scale = p.scale;
+            slot.alpha = clamp(lp * 1.4, 0, 1) * depthDim;
+            slot.size = 22.5 * o.size * clamp(pop, 0, 1.15) * p.scale * perspectiveScale;
+            slot.ref = o;
+            slot.extra = 0;
+          }
+        }
+
+        if (animTime > CONFIG.lightsStart) {
+          for (let i = 0; i < lights.length; i++) {
+            const l = lights[i];
+            const lp = clamp((animTime - CONFIG.lightsStart - l.delay) / 0.65, 0, 1);
+            if (lp <= 0) continue;
+            const r = getTreeRadius(l.t, l.angle) * l.rFactor;
+            const a = l.angle + rot;
+            const p = project(Math.cos(a) * r, l.t * treeHeight, Math.sin(a) * r);
+            const depthDim = p.z >= 0 ? 1.0 : 0.36;
+            const tw = 0.5 + 0.5 * Math.sin(animTime * l.speed + l.phase);
+
+            const slot = renderQueue[qLen++];
+            slot.x = p.x;
+            slot.y = p.y;
+            slot.z = p.z;
+            slot.scale = p.scale;
+            slot.alpha = lp * depthDim * (0.28 + 0.72 * tw);
+            slot.size = (16 + 10 * tw) * l.size * p.scale * perspectiveScale;
+            slot.ref = l;
+            slot.extra = tw;
+          }
+        }
+
+        const active = renderQueue.slice(0, qLen);
+        active.sort((a, b) => a.z - b.z);
+
+        ctx.save();
+        let inAdditive = false;
+        for (let i = 0; i < qLen; i++) {
+          const slot = active[i];
+          const ref = slot.ref;
+          const sz = slot.size;
+          const half = sz * 0.5;
+
+          if (ref.kind === "ornament") {
+            if (inAdditive) {
+              ctx.globalCompositeOperation = "source-over";
+              inAdditive = false;
+            }
+            ctx.globalAlpha = slot.alpha;
+            ctx.drawImage(sprites.ornaments[ref.paletteIdx], slot.x - half, slot.y - half, sz, sz);
+            continue;
+          }
+
+          if (!inAdditive) {
+            ctx.globalCompositeOperation = "lighter";
+            inAdditive = true;
+          }
+
+          ctx.globalAlpha = slot.alpha;
+          switch (ref.kind) {
+            case "char":
+              ctx.drawImage(sprites.charAtlases[ref.colorIdx][ref.glyphIdx], slot.x - half, slot.y - half, sz, sz);
+              break;
+            case "dot":
+              ctx.drawImage(sprites.glowDots[ref.colorIdx], slot.x - half, slot.y - half, sz, sz);
+              break;
+            case "trunkChar":
+              ctx.drawImage(sprites.trunkGlyphs[ref.glyphIdx], slot.x - half, slot.y - half, sz, sz);
+              break;
+            case "trunkDot":
+              ctx.drawImage(sprites.trunkGlow, slot.x - half, slot.y - half, sz, sz);
+              break;
+            case "garland":
+              ctx.drawImage(ref.isBead ? sprites.garlandBead : sprites.garlandGlow, slot.x - half, slot.y - half, sz, sz);
+              if (slot.extra > 0.35) {
+                const fl = sz * 1.4;
+                ctx.globalAlpha = slot.alpha * slot.extra;
+                ctx.drawImage(sprites.whiteFlare, slot.x - fl / 2, slot.y - fl / 2, fl, fl);
+              }
+              break;
+            case "garlandSub":
+              ctx.drawImage(sprites.garlandGlow, slot.x - half, slot.y - half, sz, sz);
+              break;
+            case "light":
+              ctx.drawImage(sprites.lightGlows[ref.colorIdx], slot.x - half, slot.y - half, sz, sz);
+              if (slot.z > 0 && slot.extra > 0.8) {
+                const fl = sz * 1.38;
+                ctx.globalAlpha = slot.alpha * (slot.extra - 0.72) * 3.1;
+                ctx.drawImage(sprites.whiteFlare, slot.x - fl / 2, slot.y - fl / 2, fl, fl);
+              }
+              break;
+          }
+        }
+        ctx.restore();
+
+        drawGarlandRibbon(garlandEased, true);
+
+        if (garlandProgress > 0.02 && garlandProgress < 0.995) {
+          const idx = Math.min(garlandPoints.length - 1, Math.floor(garlandEased * (garlandPoints.length - 1)));
+          const g = garlandPoints[idx];
+          const r = getTreeRadius(g.t, g.angle) * g.rFactor;
+          const a = g.angle + rot;
+          const p = project(Math.cos(a) * r, g.t * treeHeight, Math.sin(a) * r);
+          const fl = 44 * p.scale * perspectiveScale;
+          ctx.save();
+          ctx.globalCompositeOperation = "lighter";
+          ctx.globalAlpha = 0.95;
+          ctx.drawImage(sprites.whiteFlare, p.x - fl / 2, p.y - fl / 2, fl, fl);
+          ctx.restore();
+        }
+
+        // Topper: Red Satin Bow for Warm theme, Faceted Golden Star for Tech theme
+        const topperProgress = clamp((animTime - CONFIG.topperStart) / CONFIG.topperDuration, 0, 1);
+        if (theme.topper === "star") {
+          drawGoldenStar(topperProgress, animTime);
+        } else {
+          drawRedBow(topperProgress, animTime);
+        }
+
+        drawBursts(dt);
+        drawSnow(dt, animTime);
+
+        // Reveal safe DOM greeting & replay button
+        if (!greetingShown && animTime >= CONFIG.textStart) {
+          greetingShown = true;
+          greetingEl.classList.add("visible");
+          replayBtn.classList.add("visible");
+        }
+
+        requestAnimationFrame(frame);
+      }
+
+      canvas.addEventListener("pointerdown", (e) => {
+        isDragging = true;
+        lastPointerX = e.clientX;
+        canvas.setPointerCapture(e.pointerId);
+
+        const now = performance.now();
+        if (now - lastTapTime < 310) {
+          resetAnimation();
+        }
+        lastTapTime = now;
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - lastPointerX;
+        lastPointerX = e.clientX;
+        const deltaAngle = dx * 0.0085;
+        rotationAngle += deltaAngle;
+        userVel = deltaAngle * 42;
+      });
+
+      function endDrag() {
+        isDragging = false;
+      }
+      canvas.addEventListener("pointerup", endDrag);
+      canvas.addEventListener("pointercancel", endDrag);
+
+      replayBtn.addEventListener("click", () => {
+        resetAnimation();
+        replayBtn.blur();
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        isPaused = document.hidden;
+      });
+
+      window.addEventListener("resize", resize);
+
+      buildSprites();
+      resize();
+      buildSceneData();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
