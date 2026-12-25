@@ -280,8 +280,17 @@
       letter-spacing: 0.02em;
       cursor: pointer;
       z-index: 10;
-      transition: border-color 0.25s ease, background 0.25s ease, transform 0.2s ease, box-shadow 0.25s ease;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(6px);
+      transition: opacity 0.6s ease, border-color 0.25s ease, background 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
       white-space: nowrap;
+    }
+
+    .music-btn.visible {
+      opacity: 0.92;
+      pointer-events: auto;
+      transform: translateY(0);
     }
 
     body.style-a .music-btn.playing {
@@ -490,13 +499,50 @@
       gap: 7px;
       pointer-events: none;
     }
+
+    /* Pre-wish prompt shown right after tree finishes building */
+    .wish-prompt {
+      position: fixed;
+      left: 50%;
+      bottom: max(124px, calc(env(safe-area-inset-bottom) + 124px));
+      transform: translateX(-50%) translateY(10px);
+      width: min(88vw, 350px);
+      text-align: center;
+      line-height: 1.45;
+      letter-spacing: 0.02em;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 6;
+      transition: opacity 0.9s ease, transform 0.9s ease;
+    }
+
+    .wish-prompt.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    body.style-a .wish-prompt {
+      font-family: Georgia, "Times New Roman", "Palatino Linotype", Palatino, serif;
+      font-style: italic;
+      font-size: clamp(1.0rem, 4.4vw, 1.18rem);
+      color: #fff0c8;
+      text-shadow: 0 0 16px rgba(255, 200, 96, 0.55);
+    }
+
+    body.style-b .wish-prompt {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-weight: 400;
+      font-size: clamp(0.95rem, 4.1vw, 1.1rem);
+      color: #dffaff;
+      text-shadow: 0 0 16px rgba(34, 211, 238, 0.52);
+    }
   </style>
 </head>
 <body class="style-a">
   <main class="scene">
     <canvas id="treeCanvas" aria-label="Animated glowing Christmas tree"></canvas>
 
-    <section id="greeting" class="greeting" aria-live="polite">
+    <section id="greeting" class="greeting" aria-live="polite" hidden>
       <div class="greeting-divider" aria-hidden="true">
         <span class="greeting-gem"></span>
       </div>
@@ -506,6 +552,8 @@
       <p id="sigText" class="greeting-sig"></p>
       <p id="wishMsg" class="wish-msg" hidden></p>
     </section>
+
+    <p id="wishPrompt" class="wish-prompt" hidden>Close your eyes and make a Christmas wish.</p>
 
     <button id="wishBtn" class="wish-btn" type="button" aria-label="Hold to make a wish">
       <span id="wishFill" class="wish-fill" aria-hidden="true"></span>
@@ -1334,7 +1382,9 @@
       const WISH_HOLD_SECONDS = 1.65;
       let wishHolding = false;
       let wishProgress = 0;
+      let wishGlowBoost = 0;
       let wishGranted = false;
+      let wishStepShown = false;
       let wishSparks = [];
       let fireworkRockets = [];
       let fireworkParticles = [];
@@ -1343,15 +1393,23 @@
       let wishFillEl = null;
       let wishLabelEl = null;
       let wishMsgEl = null;
+      let wishPromptEl = null;
+      let musicBtnEl = null;
 
       function resetWishUI() {
         wishHolding = false;
         wishProgress = 0;
+        wishGlowBoost = 0;
         wishGranted = false;
+        wishStepShown = false;
         wishSparks = [];
         fireworkRockets = [];
         fireworkParticles = [];
         fireworkQueue = [];
+        if (wishPromptEl) {
+          wishPromptEl.classList.remove("visible");
+          wishPromptEl.hidden = true;
+        }
         if (wishBtnEl) {
           wishBtnEl.classList.remove("visible", "holding");
           wishBtnEl.setAttribute("aria-label", "Hold to make a wish");
@@ -1363,6 +1421,13 @@
           wishMsgEl.textContent = "";
           wishMsgEl.hidden = true;
         }
+        if (greetingEl) {
+          greetingEl.classList.remove("visible");
+          greetingEl.hidden = true;
+        }
+        if (musicBtnEl) {
+          musicBtnEl.classList.remove("visible");
+        }
       }
 
       function resetAnimation() {
@@ -1371,8 +1436,10 @@
         burstParticles = [];
         topperBurstTriggered = false;
         greetingShown = false;
-        greetingEl.classList.remove("visible");
         replayBtn.classList.remove("visible");
+        if (typeof musicEngine !== "undefined" && musicEngine.isPlaying) {
+          musicEngine.pause();
+        }
         resetWishUI();
       }
 
@@ -1490,11 +1557,12 @@
         ctx.save();
         ctx.translate(centerX, gy);
         ctx.scale(1, 0.24);
-        const rad = treeMaxRadius * 1.18;
+        const glowScale = appear * (1 + wishGlowBoost * 0.72);
+        const rad = treeMaxRadius * (1.18 + wishGlowBoost * 0.14);
         const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, rad);
-        grad.addColorStop(0, style.floorCore.replace(/[\d.]+\)$/, (0.32 * appear).toFixed(3) + ")"));
-        grad.addColorStop(0.32, style.floorMid.replace(/[\d.]+\)$/, (0.22 * appear).toFixed(3) + ")"));
-        grad.addColorStop(0.66, style.floorOuter.replace(/[\d.]+\)$/, (0.09 * appear).toFixed(3) + ")"));
+        grad.addColorStop(0, style.floorCore.replace(/[\d.]+\)$/, Math.min(0.62, 0.32 * glowScale).toFixed(3) + ")"));
+        grad.addColorStop(0.32, style.floorMid.replace(/[\d.]+\)$/, Math.min(0.45, 0.22 * glowScale).toFixed(3) + ")"));
+        grad.addColorStop(0.66, style.floorOuter.replace(/[\d.]+\)$/, Math.min(0.24, 0.09 * glowScale).toFixed(3) + ")"));
         grad.addColorStop(1, "rgba(0,0,0,0)");
         ctx.fillStyle = grad;
         ctx.beginPath();
@@ -1920,23 +1988,31 @@
       }
 
       function updateAndDrawWish(dt) {
+        // Smooth glow boost: builds brightly while holding, settles gently afterward
+        const targetBoost = wishHolding ? wishProgress : 0;
+        const boostRate = wishHolding ? 8 : 1.4;
+        wishGlowBoost += (targetBoost - wishGlowBoost) * Math.min(1, dt * boostRate);
+
         // 1. Update hold progress bar smoothly
         if (wishBtnEl && wishBtnEl.classList.contains("visible")) {
           if (wishHolding) {
             wishProgress = Math.min(1, wishProgress + dt / WISH_HOLD_SECONDS);
-            // Spawn gentle rising sparks from the wish button toward the tree topper
-            if (Math.random() < 0.72) {
+            const pct = Math.min(99, Math.round(wishProgress * 100));
+            if (wishLabelEl) wishLabelEl.textContent = `Keep holding… ${pct}%`;
+
+            // Spawn rising wish sparks from the wish button toward the tree topper
+            if (Math.random() < 0.78) {
               const rect = wishBtnEl.getBoundingClientRect();
-              const sx = rect.left + rect.width * rand(0.18, 0.82);
+              const sx = rect.left + rect.width * rand(0.14, 0.86);
               const sy = rect.top + 6;
               wishSparks.push({
                 x: sx,
                 y: sy,
-                vx: (centerX - sx) * rand(0.5, 1.1) + rand(-24, 24),
-                vy: -rand(140, 260) * perspectiveScale,
+                vx: (centerX - sx) * rand(0.5, 1.15) + rand(-24, 24),
+                vy: -rand(155, 275) * perspectiveScale,
                 life: 0,
                 maxLife: rand(0.75, 1.25),
-                size: rand(11, 22) * perspectiveScale,
+                size: rand(12, 24) * perspectiveScale,
                 sprite: styleKey === "b"
                   ? (Math.random() < 0.55 ? sprites.cyanHalo : sprites.goldHalo)
                   : (Math.random() < 0.7 ? sprites.goldHalo : sprites.redGlow)
@@ -1944,19 +2020,41 @@
             }
 
             if (wishProgress >= 1) {
+              const wasFirstGrant = !wishGranted;
               wishHolding = false;
               wishGranted = true;
               wishProgress = 0;
+              wishGlowBoost = 1.0; // Brief joyful luminance peak on reveal
               wishBtnEl.classList.remove("holding");
               if (wishFillEl) wishFillEl.style.transform = "scaleX(0)";
               if (wishLabelEl) wishLabelEl.textContent = "Make another wish";
               wishBtnEl.setAttribute("aria-label", "Hold to make another wish");
 
-              if (wishMsgEl) {
-                wishMsgEl.textContent = style.wishMessage;
-                wishMsgEl.hidden = false;
-                // Trigger smooth CSS fade-in on next frame
-                requestAnimationFrame(() => wishMsgEl.classList.add("visible"));
+              if (wasFirstGrant) {
+                // Hide the pre-wish prompt and reveal full greeting + controls
+                if (wishPromptEl) {
+                  wishPromptEl.classList.remove("visible");
+                  wishPromptEl.hidden = true;
+                }
+                greetingShown = true;
+                greetingEl.hidden = false;
+                if (wishMsgEl) {
+                  wishMsgEl.textContent = style.wishMessage;
+                  wishMsgEl.hidden = false;
+                }
+                replayBtn.classList.add("visible");
+                if (musicBtnEl) musicBtnEl.classList.add("visible");
+                requestAnimationFrame(() => {
+                  greetingEl.classList.add("visible");
+                  if (wishMsgEl) wishMsgEl.classList.add("visible");
+                });
+
+                // Start music using the AudioContext unlocked on pointerdown
+                if (typeof musicEngine !== "undefined" && !musicEngine.isPlaying) {
+                  musicEngine.start();
+                }
+              } else if (typeof musicEngine !== "undefined" && musicEngine.isPlaying) {
+                musicEngine.playWishChime();
               }
 
               try {
@@ -1964,11 +2062,6 @@
               } catch (_) {}
 
               launchWishFireworks();
-
-              // Optional subtle celebratory bell chime only if music is already active
-              if (typeof musicEngine !== "undefined" && musicEngine.isPlaying) {
-                musicEngine.playWishChime();
-              }
             } else if (wishFillEl) {
               wishFillEl.style.transform = `scaleX(${wishProgress.toFixed(3)})`;
             }
@@ -2267,16 +2360,17 @@
             const p = project(Math.cos(a) * r, l.t * treeHeight, Math.sin(a) * r);
             const depthDim = p.z >= 0 ? 1.0 : 0.36;
             const tw = 0.5 + 0.5 * Math.sin(animTime * l.speed + l.phase);
+            const boost = wishGlowBoost;
 
             const slot = renderQueue[qLen++];
             slot.x = p.x;
             slot.y = p.y;
             slot.z = p.z;
             slot.scale = p.scale;
-            slot.alpha = lp * depthDim * (0.28 + 0.72 * tw);
-            slot.size = (16 + 10 * tw) * l.size * p.scale * perspectiveScale;
+            slot.alpha = clamp(lp * depthDim * ((0.28 + 0.72 * tw) + boost * 0.55), 0, 1);
+            slot.size = (16 + 10 * tw + 11 * boost) * l.size * p.scale * perspectiveScale;
             slot.ref = l;
-            slot.extra = tw;
+            slot.extra = Math.min(1, tw + boost * 0.4);
           }
         }
 
@@ -2371,29 +2465,35 @@
         drawSnow(dt, animTime);
         updateAndDrawWish(dt);
 
-        // Reveal safe DOM greeting, wish button, & replay button
-        if (!greetingShown && animTime >= CONFIG.textStart) {
-          greetingShown = true;
-          greetingEl.classList.add("visible");
-          replayBtn.classList.add("visible");
+        // After the tree forms, show ONLY the wish prompt & Hold-to-make-a-wish button
+        if (!wishStepShown && !wishGranted && animTime >= CONFIG.textStart) {
+          wishStepShown = true;
+          if (wishPromptEl) {
+            wishPromptEl.hidden = false;
+            requestAnimationFrame(() => wishPromptEl.classList.add("visible"));
+          }
           if (wishBtnEl) wishBtnEl.classList.add("visible");
         }
 
         requestAnimationFrame(frame);
       }
 
-      // Bind Hold-to-Make-a-Wish DOM references & pointer/keyboard handlers
+      // Bind Hold-to-Make-a-Wish & music DOM references & pointer/keyboard handlers
       wishBtnEl = document.getElementById("wishBtn");
       wishFillEl = document.getElementById("wishFill");
       wishLabelEl = document.getElementById("wishLabel");
       wishMsgEl = document.getElementById("wishMsg");
+      wishPromptEl = document.getElementById("wishPrompt");
+      musicBtnEl = document.getElementById("musicBtn");
 
       function startWishHold(e) {
         if (!wishBtnEl || !wishBtnEl.classList.contains("visible")) return;
         if (e && e.cancelable && e.type === "pointerdown") e.preventDefault();
+        // Unlock WebAudio directly inside the user gesture so music plays smoothly when hold completes
+        if (typeof musicEngine !== "undefined") musicEngine.unlock();
         wishHolding = true;
         wishBtnEl.classList.add("holding");
-        if (wishLabelEl) wishLabelEl.textContent = "Keep holding…";
+        if (wishLabelEl) wishLabelEl.textContent = "Keep holding… 0%";
       }
 
       function stopWishHold() {
@@ -2631,53 +2731,56 @@
           };
         },
 
-        // Style A voice 3: Gentle nylon-guitar-like pluck
+        // Style A voice 3: Expressive front-and-center nylon-guitar-like pluck
         playNylonPluck(freq, start, dur, vel) {
           const ac = this.ac;
           const t = Math.max(start, ac.currentTime + 0.008);
 
           const filter = ac.createBiquadFilter();
           filter.type = "lowpass";
-          filter.Q.value = 0.7;
-          filter.frequency.setValueAtTime(2800, t);
-          filter.frequency.exponentialRampToValueAtTime(620, t + Math.min(0.2, dur * 0.45));
-          filter.frequency.exponentialRampToValueAtTime(420, t + dur);
+          filter.Q.value = 1.05;
+          filter.frequency.setValueAtTime(Math.min(3600, freq * 6.5), t);
+          filter.frequency.exponentialRampToValueAtTime(Math.max(680, freq * 2.1), t + Math.min(0.18, dur * 0.42));
+          filter.frequency.exponentialRampToValueAtTime(480, t + dur);
 
           const out = ac.createGain();
           out.gain.setValueAtTime(0.0001, t);
-          out.gain.linearRampToValueAtTime(vel, t + 0.005);
-          out.gain.exponentialRampToValueAtTime(vel * 0.44, t + 0.14);
+          out.gain.linearRampToValueAtTime(vel, t + 0.0045);
+          out.gain.exponentialRampToValueAtTime(vel * 0.56, t + 0.09);
+          out.gain.exponentialRampToValueAtTime(vel * 0.34, t + Math.min(0.32, dur * 0.65));
           out.gain.exponentialRampToValueAtTime(0.0001, t + dur);
 
           const oTri = ac.createOscillator();
           oTri.type = "triangle";
           oTri.frequency.setValueAtTime(freq, t);
-          oTri.detune.setValueAtTime(6, t);
-          oTri.detune.exponentialRampToValueAtTime(0.01, t + 0.025);
+          oTri.detune.setValueAtTime(7, t);
+          oTri.detune.exponentialRampToValueAtTime(0.01, t + 0.024);
 
           const oSaw = ac.createOscillator();
           oSaw.type = "sawtooth";
           oSaw.frequency.setValueAtTime(freq, t);
 
-          const gTri = ac.createGain();
-          gTri.gain.value = 0.78;
-          const gSaw = ac.createGain();
-          gSaw.gain.value = 0.12;
+          const oBody = ac.createOscillator();
+          oBody.type = "sine";
+          oBody.frequency.setValueAtTime(freq, t);
+
+          const gTri = ac.createGain(); gTri.gain.value = 0.58;
+          const gSaw = ac.createGain(); gSaw.gain.value = 0.24;
+          const gBody = ac.createGain(); gBody.gain.value = 0.22;
 
           oTri.connect(gTri); gTri.connect(filter);
           oSaw.connect(gSaw); gSaw.connect(filter);
+          oBody.connect(gBody); gBody.connect(out);
           filter.connect(out);
 
           out.connect(this.master);
           if (this.echoSend) out.connect(this.echoSend);
 
           const stopAt = t + dur + 0.04;
-          oTri.start(t);
-          oSaw.start(t);
-          oTri.stop(stopAt);
-          oSaw.stop(stopAt);
+          oTri.start(t); oSaw.start(t); oBody.start(t);
+          oTri.stop(stopAt); oSaw.stop(stopAt); oBody.stop(stopAt);
           oTri.onended = () => {
-            try { out.disconnect(); filter.disconnect(); gTri.disconnect(); gSaw.disconnect(); } catch (_) {}
+            try { out.disconnect(); filter.disconnect(); gTri.disconnect(); gSaw.disconnect(); gBody.disconnect(); } catch (_) {}
           };
         },
 
@@ -2840,80 +2943,90 @@
           };
         },
 
-        // Instrumental Jingle Bells (Style A): F major, slow nostalgic 78 BPM, 16 bars x 8 eighth-steps
-        // Hispanic-inspired gentle sway: soft bass (F3-C4), nylon-guitar-like plucks, felt piano, delicate bells
+        // Instrumental Jingle Bells (Style A): F major, slow nostalgic 72 BPM, 16 bars x 8 eighth-steps
+        // Nylon-guitar-like plucks carry the melody clearly in front; soft piano chords behind; sparse bells; gentle bass
         scheduleStyleAStep(step, t) {
-          const eighth = 60 / 78 / 2; // ~0.3846s
+          const eighth = 60 / 72 / 2; // ~0.4167s
           const beat = eighth * 2;
           const bar = Math.floor(step / 8);
           const s = step % 8;
 
           const chords = [
-            { bass: 53, alt: 60, arp: [60, 64, 65] }, // Fmaj7 color
-            { bass: 53, alt: 57, arp: [57, 60, 64] }, // Fmaj7
-            { bass: 53, alt: 60, arp: [60, 62, 65] }, // F6/add9 feel
-            { bass: 53, alt: 57, arp: [57, 60, 64], roll: true }, // Fmaj7 cadence
-            { bass: 58, alt: 53, arp: [62, 65, 69] }, // Bbmaj7
-            { bass: 53, alt: 57, arp: [60, 64, 65] }, // Fmaj7
-            { bass: 55, alt: 59, arp: [62, 65, 67] }, // G7 color
-            { bass: 60, alt: 55, arp: [64, 67, 70], roll: true }, // C7 cadence
-            { bass: 53, alt: 60, arp: [60, 64, 65] }, // Fmaj7
-            { bass: 53, alt: 57, arp: [57, 60, 64] }, // Fmaj7
-            { bass: 53, alt: 60, arp: [60, 62, 65] }, // F6/add9 feel
-            { bass: 53, alt: 57, arp: [57, 60, 64], roll: true }, // Fmaj7 cadence
-            { bass: 58, alt: 53, arp: [62, 65, 69] }, // Bbmaj7
-            { bass: 53, alt: 57, arp: [60, 64, 65] }, // Fmaj7
-            { bass: 60, alt: 55, arp: [64, 67, 70] }, // C7
-            { bass: 53, alt: 60, arp: [57, 60, 64], roll: true }  // Fmaj7 resolve
+            { bass: 53, alt: 60, pad: [57, 60, 64] },             // Fmaj7
+            { bass: 53, alt: 57, pad: [57, 60, 64] },             // Fmaj7
+            { bass: 53, alt: 60, pad: [57, 62, 64] },             // F6/9
+            { bass: 53, alt: 57, pad: [57, 60, 64], bell: 81 },   // Fmaj7 + sparse bell (A5)
+            { bass: 58, alt: 53, pad: [62, 65, 69] },             // Bbmaj7
+            { bass: 53, alt: 57, pad: [57, 60, 64] },             // Fmaj7
+            { bass: 55, alt: 59, pad: [59, 62, 65] },             // G7
+            { bass: 60, alt: 55, pad: [64, 67, 70], bell: 84 },   // C7 + sparse bell (C6)
+            { bass: 53, alt: 60, pad: [57, 60, 64] },             // Fmaj7
+            { bass: 53, alt: 57, pad: [57, 60, 64] },             // Fmaj7
+            { bass: 53, alt: 60, pad: [57, 62, 64] },             // F6/9
+            { bass: 53, alt: 57, pad: [57, 60, 64], bell: 81 },   // Fmaj7 + sparse bell (A5)
+            { bass: 58, alt: 53, pad: [62, 65, 69] },             // Bbmaj7
+            { bass: 53, alt: 57, pad: [57, 60, 64] },             // Fmaj7
+            { bass: 60, alt: 55, pad: [64, 67, 70] },             // C7
+            { bass: 53, alt: 60, pad: [57, 60, 64], bell: 77 }    // Fmaj7 resolve + sparse bell (F5)
           ];
 
+          // Acoustic nylon-guitar register (F4=65 .. C5=72) so plucks lead clearly & naturally
           const melody = [
-            81, 0, 81, 0, 81, 0, 0, 0,  // Bar 1:  A A A-
-            81, 0, 81, 0, 81, 0, 0, 0,  // Bar 2:  A A A-
-            81, 0, 84, 0, 77, 0, 0, 79, // Bar 3:  A C F. G
-            81, 0, 0,  0, 0,  0, 0, 0,  // Bar 4:  A---
-            82, 0, 82, 0, 82, 0, 0, 82, // Bar 5:  Bb Bb Bb. Bb
-            82, 0, 81, 0, 81, 0, 81,81, // Bar 6:  Bb A A A/A
-            81, 0, 79, 0, 79, 0, 81, 0, // Bar 7:  A G G A
-            79, 0, 0,  0, 84, 0, 0, 0,  // Bar 8:  G- C-
-            81, 0, 81, 0, 81, 0, 0, 0,  // Bar 9:  A A A-
-            81, 0, 81, 0, 81, 0, 0, 0,  // Bar 10: A A A-
-            81, 0, 84, 0, 77, 0, 0, 79, // Bar 11: A C F. G
-            81, 0, 0,  0, 0,  0, 0, 0,  // Bar 12: A---
-            82, 0, 82, 0, 82, 0, 0, 82, // Bar 13: Bb Bb Bb. Bb
-            82, 0, 81, 0, 81, 0, 81,81, // Bar 14: Bb A A A/A
-            84, 0, 84, 0, 82, 0, 79, 0, // Bar 15: C C Bb G
-            77, 0, 0,  0, 0,  0, 0, 0   // Bar 16: F---
+            69, 0, 69, 0, 69, 0, 0, 0,  // Bar 1:  A A A-
+            69, 0, 69, 0, 69, 0, 0, 0,  // Bar 2:  A A A-
+            69, 0, 72, 0, 65, 0, 0, 67, // Bar 3:  A C F. G
+            69, 0, 0,  0, 0,  0, 0, 0,  // Bar 4:  A---
+            70, 0, 70, 0, 70, 0, 0, 70, // Bar 5:  Bb Bb Bb. Bb
+            70, 0, 69, 0, 69, 0, 69,69, // Bar 6:  Bb A A A/A
+            69, 0, 67, 0, 67, 0, 69, 0, // Bar 7:  A G G A
+            67, 0, 0,  0, 72, 0, 0, 0,  // Bar 8:  G- C-
+            69, 0, 69, 0, 69, 0, 0, 0,  // Bar 9:  A A A-
+            69, 0, 69, 0, 69, 0, 0, 0,  // Bar 10: A A A-
+            69, 0, 72, 0, 65, 0, 0, 67, // Bar 11: A C F. G
+            69, 0, 0,  0, 0,  0, 0, 0,  // Bar 12: A---
+            70, 0, 70, 0, 70, 0, 0, 70, // Bar 13: Bb Bb Bb. Bb
+            70, 0, 69, 0, 69, 0, 69,69, // Bar 14: Bb A A A/A
+            72, 0, 72, 0, 70, 0, 67, 0, // Bar 15: C C Bb G
+            65, 0, 0,  0, 0,  0, 0, 0   // Bar 16: F---
           ];
 
           const ch = chords[bar];
-          // Soft Hispanic-inspired pulse: grounded bass + dotted nylon-guitar pluck + uncrowded response
+          // Slow nostalgic Hispanic sway: gentle bass (F3-C4) + soft rolled piano chord behind
           if (s === 0) {
-            this.playSoftBass(midiToFreq(ch.bass), t, beat * 1.65, 0.17);
-            this.playPiano(midiToFreq(ch.arp[0]), t + 0.015, beat * 1.4, 0.075);
+            this.playSoftBass(midiToFreq(ch.bass), t, beat * 1.75, 0.16);
+            // Soft rolled felt-piano chord tucked behind the guitar melody
+            this.playPiano(midiToFreq(ch.pad[0]), t, beat * 1.9, 0.055);
+            this.playPiano(midiToFreq(ch.pad[1]), t + 0.032, beat * 1.85, 0.052);
+            this.playPiano(midiToFreq(ch.pad[2]), t + 0.064, beat * 1.8, 0.048);
           } else if (s === 3) {
-            this.playNylonPluck(midiToFreq(ch.arp[0]), t, beat * 1.15, 0.13);
+            // Syncopated dotted-upbeat bass-sway ghost note
+            this.playSoftBass(midiToFreq(ch.alt), t, beat * 0.9, 0.088);
           } else if (s === 4) {
-            this.playSoftBass(midiToFreq(ch.alt), t, beat * 1.35, 0.115);
-            this.playNylonPluck(midiToFreq(ch.arp[1]), t + 0.012, beat * 1.25, 0.125);
-          } else if (s === 6) {
-            if (ch.roll) {
-              this.playNylonPluck(midiToFreq(ch.arp[0]), t, beat * 1.2, 0.09);
-              this.playNylonPluck(midiToFreq(ch.arp[1]), t + 0.028, beat * 1.2, 0.095);
-              this.playNylonPluck(midiToFreq(ch.arp[2]), t + 0.056, beat * 1.25, 0.1);
-            } else {
-              this.playNylonPluck(midiToFreq(ch.arp[2]), t, beat * 1.05, 0.11);
-            }
+            this.playSoftBass(midiToFreq(ch.alt), t, beat * 1.25, 0.11);
+          } else if (s === 6 && melody[step] === 0 && melody[step + 1] === 0) {
+            // Delicate soft nylon fill between vocal phrases
+            this.playNylonPluck(midiToFreq(ch.pad[1]), t, beat * 0.95, 0.085);
+            this.playNylonPluck(midiToFreq(ch.pad[2]), t + 0.035, beat * 1.0, 0.09);
           }
 
-          // Tender Jingle Bells melody: delicate bell on top + soft felt piano octave cushion
+          // Nylon-guitar-like pluck carries the Jingle Bells melody clearly IN FRONT
           const m = melody[step];
           if (m > 0) {
             let hold = 1;
             while (step + hold < 128 && melody[step + hold] === 0 && hold < 8) hold++;
-            const dur = Math.max(eighth * 1.1, eighth * hold * 0.94);
-            this.playPiano(midiToFreq(m - 12), t, dur * 1.05, 0.145);
-            this.playBell(midiToFreq(m), t, dur * 1.14, 0.23);
+            const dur = Math.max(eighth * 1.2, eighth * hold * 0.96);
+            // Subtle romantic grace pluck on key sustained phrase landings
+            if ((bar === 3 || bar === 7 || bar === 11 || bar === 15) && s === 0) {
+              this.playNylonPluck(midiToFreq(m - 2), t, 0.14, 0.11);
+              this.playNylonPluck(midiToFreq(m), t + 0.042, dur * 1.12, 0.29);
+            } else {
+              this.playNylonPluck(midiToFreq(m), t, dur * 1.06, 0.28);
+            }
+          }
+
+          // Sparse delicate bell shimmer only at major 4-bar phrase peaks
+          if (ch.bell && s === 0) {
+            this.playBell(midiToFreq(ch.bell), t + 0.06, beat * 2.8, 0.11);
           }
 
           return eighth;
@@ -3017,6 +3130,13 @@
           musicLabel.textContent = this.isPlaying ? "Pause music" : "Tap for music";
         },
 
+        unlock() {
+          if (!this.ensureContext()) return;
+          if (this.ac.state === "suspended") {
+            this.ac.resume().catch(() => {});
+          }
+        },
+
         start() {
           if (!this.ensureContext()) return;
           const ac = this.ac;
@@ -3024,7 +3144,7 @@
             ac.resume().catch(() => {});
           }
           this.isPlaying = true;
-          const targetVol = styleKey === "b" ? 0.34 : 0.78;
+          const targetVol = styleKey === "b" ? 0.34 : 0.82;
           this.master.gain.cancelScheduledValues(ac.currentTime);
           this.master.gain.setTargetAtTime(targetVol, ac.currentTime, 0.06);
           this.nextTime = ac.currentTime + 0.06;
